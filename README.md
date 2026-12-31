@@ -2,6 +2,8 @@
 
 Une simulation de banc de poissons en C, avec GTK 3 et Cairo. Chaque poisson suit quelques règles simples, et le mouvement du groupe apparaît tout seul : c'est l'algorithme Boids.
 
+**[Essayer dans le navigateur](https://saifdoha.github.io/Banc-de-Poissons-GTK/)** : c'est le même code C, compilé en WebAssembly.
+
 ![La simulation : poissons, algues et liste des bandes](docs/simulation.jpg)
 
 ## Dans la simulation
@@ -39,11 +41,23 @@ pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-gtk3 make pkgconf
 make run
 ```
 
+## La version en ligne
+
+Les fichiers de la simulation (`boids.c`, `bandes.c`, `requins.c`…) sont compilés tels quels. Seul le dessin change : `web/cairo_web.c` traduit les fonctions Cairo pour le canvas du navigateur.
+
+```bash
+sudo apt install emscripten
+pip install pillow
+make web
+python3 -m http.server -d site
+```
+
 ## Organisation
 
 | Dossier | Contenu |
 | --- | --- |
 | `src/` | Simulation et bibliothèque d'interface |
+| `web/` | Version en ligne : couche de dessin et page |
 | `ressources/` | Images des espèces |
 | `exemples/` | Fenêtres décrites avec des balises |
 

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc de poissons, simulation en C</title>
+<meta name="description" content="Une simulation de banc de poissons écrite en C, qui tourne dans le navigateur grâce à WebAssembly.">
+<link rel="icon" href="images/orange/right.webp">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Banc de poissons</h1>
+  <p>Mon programme en C, compilé pour le navigateur. <a href="https://github.com/SaifDoha/Banc-de-Poissons-GTK">Lire le code</a></p>
+</header>
+
+<main>
+  <div class="bassin">
+    <canvas id="bassin" tabindex="0" aria-label="Le bassin : des poissons nagent en groupe entre les algues"></canvas>
+    <p id="etat" role="status">Remplissage du bassin…</p>
+  </div>
+
+  <div class="outils">
+    <fieldset>
+      <legend>Un clic dans l'eau ajoute</legend>
+      <div id="choix" class="choix"></div>
+    </fieldset>
+    <div class="actions">
+      <button type="button" id="requin">Lâcher un requin</button>
+      <button type="button" id="moins-requin">Retirer un requin</button>
+      <button type="button" id="baleine">Faire passer la baleine</button>
+      <button type="button" id="tortue">Appeler la tortue</button>
+      <button type="button" id="guider" aria-pressed="false">Guider un poisson</button>
+      <button type="button" id="pause" aria-pressed="false">Pause</button>
+      <button type="button" id="recommencer">Recommencer</button>
+    </div>
+    <dl class="stats">
+      <div><dt>Poissons</dt><dd id="s1">0</dd></div>
+      <div><dt>Bandes</dt><dd id="s0">0</dd></div>
+      <div><dt>Requins</dt><dd id="s2">0</dd></div>
+      <div><dt>Mangés</dt><dd id="s3">0</dd></div>
+    </dl>
+  </div>
+
+  <section>
+    <h2>Que regarder</h2>
+    <ul>
+      <li>Les poissons d'une même espèce se regroupent. Quand deux bandes se croisent, elles fusionnent et un seul chef reste : celui qui porte le cercle jaune.</li>
+      <li>Lâchez un requin : la bande la plus proche s'écarte, puis se reforme.</li>
+      <li>Personne ne donne d'ordre au groupe. Chaque poisson suit seulement ses voisins, et le banc apparaît.</li>
+    </ul>
+    <p>L'application de bureau ajoute la sauvegarde et la création de nouvelles espèces. Doha Saif, étudiante ingénieure ILISI, FST Mohammedia.</p>
+  </section>
+</main>
+<script src="simulation.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

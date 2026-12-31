@@ -22,7 +22,20 @@ build:
 run: $(CIBLE)
 	cd ressources && ../$(CIBLE)
 
-clean:
-	rm -rf build $(CIBLE) $(CIBLE).exe
+# Version en ligne : le cœur de la simulation, compilé en WebAssembly avec Emscripten
+COEUR   = boids bandes requins rendu_bp algues tortue baleine types_poissons
 
-.PHONY: all run clean
+web: | site
+	emcc -std=gnu11 -O2 -Iweb/include -Isrc web/web.c web/cairo_web.c $(COEUR:%=src/%.c) \
+	  -sALLOW_MEMORY_GROWTH=1 -sMODULARIZE=1 -sEXPORT_NAME=BancDePoissons \
+	  -sEXPORTED_RUNTIME_METHODS=UTF8ToString -sENVIRONMENT=web -o site/simulation.js
+	cp web/index.html web/style.css web/page.js site/
+	python3 web/images.py ressources site/images
+
+site:
+	mkdir -p $@
+
+clean:
+	rm -rf build site $(CIBLE) $(CIBLE).exe
+
+.PHONY: all run web clean
