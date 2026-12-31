@@ -1,0 +1,4 @@
+build/
+banc_poisson
+*.exe
+*.o
