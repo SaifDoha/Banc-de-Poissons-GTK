@@ -1,4 +1,4 @@
-#include "label.h"
+#include "Label.h"
 
 /* ============================================================
    Création / Destruction

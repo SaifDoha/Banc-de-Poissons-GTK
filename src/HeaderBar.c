@@ -1,4 +1,4 @@
-#include "headerbar.h"
+#include "HeaderBar.h"
 #include <string.h>
 
 /* ============================================================

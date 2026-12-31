@@ -456,7 +456,7 @@ void UI_Construire_Poisson(void)
     Fenetre *f = Creer_Fenetre("f", "Banc de Poissons", 1200, 700);
     Set_Fenetre_BgColor(f, "white");
     Set_Fenetre_Default_Position(f, POS_CENTRE);
-    Set_Fenetre_Resizable(f, true);
+    Set_Fenetre_Resizable(f, TRUE);
     Set_Fenetre_Scrollable(f, FALSE);
     Construire_Fenetre(f);
 
