@@ -141,6 +141,9 @@ static gboolean _timer_tick(gpointer data)
     }
 
     bandes_update_all();
+    /* Oublier le poisson guidé s'il est mort, avant de libérer sa mémoire */
+    if (App->poisson_controle && !App->poisson_controle->alive)
+        App->poisson_controle = NULL;
     bandes_supprimer_morts();
 
     /* ── Suivi souris : poisson contrôlé ── */
