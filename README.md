@@ -2,6 +2,8 @@
 
 Une simulation de banc de poissons en C, avec GTK 3 et Cairo. Chaque poisson suit quelques règles simples, et le mouvement du groupe apparaît tout seul : c'est l'algorithme Boids.
 
+![La simulation : poissons, algues et liste des bandes](docs/simulation.jpg)
+
 ## Dans la simulation
 
 - Cinq espèces au départ, chacune avec sa vitesse, son espacement et son zigzag
