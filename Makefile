@@ -1,6 +1,6 @@
 # Banc de poissons : compilation avec GTK 3
 CC      = gcc
-CFLAGS  = -std=c11 -O2 -Wall -Wextra $(shell pkg-config --cflags gtk+-3.0)
+CFLAGS  = -std=gnu11 -O2 -Wall -Wextra $(shell pkg-config --cflags gtk+-3.0)
 LDLIBS  = $(shell pkg-config --libs gtk+-3.0) -lm
 
 SRC     = $(wildcard src/*.c)
