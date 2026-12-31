@@ -1,0 +1,1360 @@
+html
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<title>Guide GTKprojet — XML ↔ Fonctions C</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --bg:      #0f1117;
+  --bg2:     #181d28;
+  --bg3:     #1e2535;
+  --border:  #2a3148;
+  --text:    #e2e8f0;
+  --muted:   #64748b;
+  --xml:     #4ade80;     /* vert  XML  */
+  --fn:      #a78bfa;     /* violet fonctions */
+  --attr:    #fb923c;     /* orange attributs */
+  --val:     #38bdf8;     /* bleu  valeurs */
+  --warn:    #facc15;     /* jaune warning */
+  --red:     #f87171;
+  --pink:    #f472b6;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+/* ── HEADER ── */
+header {
+  padding: 48px 64px 36px;
+  background: linear-gradient(160deg, #0f1117 0%, #141a2e 100%);
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+}
+header::after {
+  content:'';
+  position:absolute; top:-80px; right:-80px;
+  width:320px; height:320px;
+  background: radial-gradient(circle, rgba(167,139,250,0.07) 0%, transparent 65%);
+  pointer-events:none;
+}
+h1 { font-size: 2.6rem; font-weight: 800; letter-spacing: -1.5px; }
+h1 span.xml  { color: var(--xml); }
+h1 span.arr  { color: var(--muted); }
+h1 span.fn   { color: var(--fn); }
+.sub { color: var(--muted); font-size: 0.9rem; margin-top: 6px; font-family: 'JetBrains Mono', monospace; }
+.pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+.pill {
+  padding: 4px 14px; border-radius: 20px; font-size: 0.75rem; font-weight: 600;
+  border: 1px solid; font-family: 'JetBrains Mono', monospace;
+}
+.pill.g { background:rgba(74,222,128,.1); border-color:rgba(74,222,128,.3); color:var(--xml); }
+.pill.v { background:rgba(167,139,250,.1); border-color:rgba(167,139,250,.3); color:var(--fn); }
+.pill.o { background:rgba(251,146,60,.1);  border-color:rgba(251,146,60,.3);  color:var(--attr); }
+
+/* ── NAV LATÉRALE ── */
+.layout { display: flex; min-height: 100vh; }
+nav {
+  width: 240px; flex-shrink: 0;
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  padding: 24px 0;
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+}
+nav .nav-section {
+  font-size: 0.68rem; text-transform: uppercase; letter-spacing: .1em;
+  color: var(--muted); font-weight: 700;
+  padding: 16px 20px 6px;
+  font-family: 'JetBrains Mono', monospace;
+}
+nav a {
+  display: block; padding: 6px 20px;
+  color: #94a3b8; font-size: 0.82rem; text-decoration: none;
+  transition: all .15s; border-left: 2px solid transparent;
+}
+nav a:hover { color: var(--text); background: rgba(255,255,255,.03); border-left-color: var(--fn); }
+nav a.active { color: var(--fn); border-left-color: var(--fn); background: rgba(167,139,250,.06); }
+
+/* ── CONTENT ── */
+main { flex: 1; padding: 40px 56px 80px; max-width: 920px; }
+
+h2 {
+  font-size: 1.5rem; font-weight: 800;
+  margin: 48px 0 20px;
+  display: flex; align-items: center; gap: 10px;
+  scroll-margin-top: 24px;
+}
+h2 .icon { font-size: 1.2rem; }
+h2::after {
+  content:''; flex:1; height:1px; background: var(--border);
+}
+
+h3 {
+  font-size: 1rem; font-weight: 700; color: var(--text);
+  margin: 28px 0 12px;
+  display: flex; align-items: center; gap: 8px;
+}
+
+/* ── WIDGET CARD ── */
+.widget-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 28px;
+}
+.wc-head {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 20px;
+  background: var(--bg3);
+  border-bottom: 1px solid var(--border);
+}
+.wc-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1rem; font-weight: 700;
+  color: var(--xml);
+  background: rgba(74,222,128,.1);
+  padding: 3px 10px; border-radius: 6px;
+  border: 1px solid rgba(74,222,128,.25);
+}
+.wc-fn {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem; color: var(--fn);
+}
+.wc-desc { margin-left: auto; font-size: 0.8rem; color: var(--muted); }
+
+/* ── DEUX COLONNES XML / C ── */
+.twin {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 0;
+}
+.twin-col {
+  padding: 16px 20px;
+}
+.twin-col:first-child { border-right: 1px solid var(--border); }
+.twin-label {
+  font-size: 0.68rem; text-transform: uppercase; letter-spacing: .1em;
+  font-weight: 700; margin-bottom: 10px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.twin-label.xml-l  { color: var(--xml); }
+.twin-label.fn-l   { color: var(--fn); }
+
+pre {
+  background: rgba(0,0,0,.35);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  line-height: 1.7;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.x  { color: var(--xml);  }   /* balise */
+.a  { color: var(--attr); }   /* attribut */
+.v  { color: var(--val);  }   /* valeur */
+.fn { color: var(--fn);   }   /* fonction */
+.cm { color: var(--muted);font-style:italic; }   /* commentaire */
+.kw { color: var(--pink); }   /* mot-clé C */
+.st { color: var(--warn); }   /* string */
+
+/* ── TABLE ATTRIBUTS ── */
+.attr-table {
+  width: 100%; border-collapse: collapse;
+  font-size: 0.8rem; margin-top: 6px;
+}
+.attr-table th {
+  text-align: left; padding: 7px 12px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem; color: var(--muted);
+  text-transform: uppercase; letter-spacing: .07em;
+  background: rgba(0,0,0,.25);
+  border-bottom: 1px solid var(--border);
+}
+.attr-table td {
+  padding: 7px 12px;
+  border-bottom: 1px solid rgba(42,49,72,.5);
+  vertical-align: top;
+}
+.attr-table tr:last-child td { border-bottom: none; }
+code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8em;
+  padding: 1px 5px; border-radius: 3px;
+}
+code.x  { background:rgba(74,222,128,.1);  color:var(--xml);  border:1px solid rgba(74,222,128,.2); }
+code.a  { background:rgba(251,146,60,.1);  color:var(--attr); border:1px solid rgba(251,146,60,.2); }
+code.v  { background:rgba(56,189,248,.1);  color:var(--val);  border:1px solid rgba(56,189,248,.2); }
+code.f  { background:rgba(167,139,250,.1); color:var(--fn);   border:1px solid rgba(167,139,250,.2); }
+code.w  { background:rgba(248,113,113,.1); color:var(--red);  border:1px solid rgba(248,113,113,.2); }
+
+.note {
+  display:flex; gap:10px; align-items:flex-start;
+  background: rgba(250,204,21,.06);
+  border: 1px solid rgba(250,204,21,.2);
+  border-radius: 8px; padding: 10px 14px;
+  font-size:0.8rem; color:#fde68a;
+  margin: 10px 0;
+}
+
+hr.sep { border: none; border-top: 1px solid var(--border); margin: 8px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1><span class="xml">XML</span> <span class="arr">↔</span> <span class="fn">C</span></h1>
+  <div class="sub">Guide GTKprojet · Chaque balise, chaque attribut, chaque fonction</div>
+  <div class="pills">
+    <span class="pill g">22 widgets</span>
+    <span class="pill o">60+ attributs</span>
+    <span class="pill v">52 actions</span>
+  </div>
+</header>
+
+<div class="layout">
+
+<!-- ══ NAV ══ -->
+<nav>
+  <div class="nav-section">Principes</div>
+  <a href="#principe">Comment ça marche</a>
+  <a href="#ordre">Ordre d'exécution</a>
+  <div class="nav-section">Structure</div>
+  <a href="#fenetre">fenetre</a>
+  <a href="#layout">layout / sidebar / stack</a>
+  <a href="#box">box</a>
+  <a href="#frame">frame</a>
+  <a href="#scroll">scroll</a>
+  <div class="nav-section">Texte & Saisie</div>
+  <a href="#label">label</a>
+  <a href="#entryfield">entryfield</a>
+  <a href="#textarea">textarea</a>
+  <div class="nav-section">Boutons</div>
+  <a href="#bouton">bouton</a>
+  <a href="#checkbox">checkbox / checkgroup</a>
+  <a href="#radiogroup">radiogroup</a>
+  <a href="#switch">switch</a>
+  <div class="nav-section">Navigation</div>
+  <a href="#menu">menu + sousmenu</a>
+  <a href="#toolbar">toolbar</a>
+  <a href="#headerbar">headerbar</a>
+  <div class="nav-section">Données & Médias</div>
+  <a href="#table">table</a>
+  <a href="#image">image</a>
+  <a href="#searchbar">searchbar</a>
+  <a href="#progressbar">progressbar</a>
+  <a href="#calendar">calendar</a>
+  <div class="nav-section">Actions</div>
+  <a href="#actions">Toutes les actions</a>
+  <a href="#styletexte">Style texte commun</a>
+</nav>
+
+<!-- ══ MAIN ══ -->
+<main>
+
+<!-- ═══════════════════════════════ PRINCIPE ═══════════════════════════════ -->
+<h2 id="principe"><span class="icon">💡</span> Comment ça marche</h2>
+
+<p style="color:#94a3b8; margin-bottom:16px;">
+  Le projet a <strong>deux façons</strong> de construire la même interface. 
+  Les deux produisent exactement le même résultat visuel.
+</p>
+
+<div class="twin" style="background:var(--bg2); border:1px solid var(--border); border-radius:12px; overflow:hidden; margin-bottom:20px;">
+  <div class="twin-col">
+    <div class="twin-label xml-l">Méthode 1 — Fichier .txt (XML)</div>
+    <pre><span class="x">&lt;fenetre</span> <span class="a">titre</span>=<span class="v">"Mon App"</span> <span class="a">largeur</span>=<span class="v">"800"</span><span class="x">&gt;</span>
+  <span class="x">&lt;label</span> <span class="a">texte</span>=<span class="v">"Bonjour"</span> <span class="a">taille</span>=<span class="v">"16"</span>
+         <span class="a">gras</span>=<span class="v">"oui"</span> <span class="a">couleur</span>=<span class="v">"#2c3e50"</span><span class="x">/&gt;</span>
+<span class="x">&lt;/fenetre&gt;</span></pre>
+    <div style="font-size:0.78rem;color:var(--muted);margin-top:8px;">
+      → lu par <code class="f">UI_Charger_Fichier("fichier.txt")</code>
+    </div>
+  </div>
+  <div class="twin-col">
+    <div class="twin-label fn-l">Méthode 2 — Code C direct</div>
+    <pre><span class="fn">Fenetre</span> *f = <span class="fn">Creer_Fenetre</span>(<span class="st">"app"</span>,<span class="st">"Mon App"</span>,800,600);
+<span class="fn">MonLabel</span> *l = <span class="fn">Creer_Label</span>(<span class="st">"Bonjour"</span>);
+<span class="fn">Set_TextStyle_FontSize</span>(l->style, 16);
+<span class="fn">Set_TextStyle_Bold</span>(l->style, TRUE);
+<span class="fn">Set_TextStyle_Color</span>(l->style, <span class="st">"#2c3e50"</span>);
+<span class="fn">Appliquer_Label_Style</span>(l);
+<span class="fn">Ajouter_Widget_Fenetre</span>(f, l-><span class="a">Widget</span>);</pre>
+  </div>
+</div>
+
+<div style="background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:16px 20px; margin-bottom:8px;">
+  <div style="font-size:0.8rem; color:var(--muted); margin-bottom:10px; font-weight:700;">RÈGLE D'OR pour les booléens</div>
+  <div style="display:flex; gap:24px; font-size:0.82rem;">
+    <div>Dans le XML → écrire <code class="v">oui</code> ou <code class="v">vrai</code> ou <code class="v">1</code></div>
+    <div>Dans le C → passer <code class="f">TRUE</code> ou <code class="f">FALSE</code></div>
+    <div>Absent dans le XML → comportement par défaut</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ ORDRE ═══════════════════════════════ -->
+<h2 id="ordre"><span class="icon">🔄</span> Ordre d'exécution</h2>
+
+<pre style="margin-bottom:6px;"><span class="kw">int</span> <span class="fn">main</span>(<span class="kw">int</span> argc, <span class="kw">char</span> *argv[]) {
+    <span class="cm">// 1. Initialiser GTK</span>
+    <span class="fn">App_Init</span>(&amp;argc, &amp;argv);               <span class="cm">// → gtk_init()</span>
+
+    <span class="cm">// 2. Charger l'interface (XML) — fait tout en une ligne</span>
+    <span class="fn">Fenetre</span> *f = <span class="fn">UI_Charger_Fichier</span>(<span class="st">"mon_interface.txt"</span>);
+    <span class="cm">//   ├─ Actions_Init()      enregistre les 52 actions</span>
+    <span class="cm">//   ├─ Xml_Lire_Fichier()  lit le fichier</span>
+    <span class="cm">//   ├─ Xml_Parser()        construit l'arbre XML</span>
+    <span class="cm">//   ├─ Xml_Valider()       vérifie les balises/attributs requis</span>
+    <span class="cm">//   └─ UI_Construire()     crée les widgets GTK</span>
+
+    <span class="cm">// 3. Afficher et lancer</span>
+    <span class="fn">Afficher_Fenetre</span>(f);
+    <span class="fn">App_Lancer</span>();                          <span class="cm">// → gtk_main()</span>
+    <span class="kw">return</span> 0;
+}</pre>
+
+<!-- ═══════════════════════════════ FENETRE ═══════════════════════════════ -->
+<h2 id="fenetre"><span class="icon">🪟</span> fenetre — La racine obligatoire</h2>
+
+<div class="widget-card">
+  <div class="wc-head">
+    <span class="wc-tag">&lt;fenetre&gt;</span>
+    <span class="wc-fn">Creer_Fenetre() · Set_Fenetre_*() · Construire_Fenetre()</span>
+    <span class="wc-desc">Toujours la balise racine</span>
+  </div>
+  <div class="twin">
+    <div class="twin-col">
+      <div class="twin-label xml-l">XML</div>
+      <pre><span class="x">&lt;fenetre</span>
+  <span class="a">id</span>=<span class="v">"app"</span>
+  <span class="a">titre</span>=<span class="v">"Mon Application"</span>
+  <span class="a">largeur</span>=<span class="v">"1100"</span>
+  <span class="a">hauteur</span>=<span class="v">"800"</span>
+  <span class="a">position</span>=<span class="v">"centre"</span>
+  <span class="a">bgcolor</span>=<span class="v">"#f0f2f5"</span>
+  <span class="a">icone</span>=<span class="v">"mon_image.png"</span>
+  <span class="a">redimensionnable</span>=<span class="v">"non"</span><span class="x">&gt;</span>
+  <span class="cm">&lt;!-- enfants ici --&gt;</span>
+<span class="x">&lt;/fenetre&gt;</span></pre>
+    </div>
+    <div class="twin-col">
+      <div class="twin-label fn-l">C équivalent</div>
+      <pre><span class="fn">Fenetre</span> *f = <span class="fn">Creer_Fenetre</span>(
+    <span class="st">"app"</span>, <span class="st">"Mon Application"</span>, 1100, 800);
+
+<span class="fn">Set_Fenetre_Default_Position</span>(f, POS_CENTRE);
+<span class="fn">Set_Fenetre_BgColor</span>(f, <span class="st">"#f0f2f5"</span>);
+<span class="fn">Set_Fenetre_Icon</span>(f, <span class="st">"mon_image.png"</span>);
+<span class="fn">Set_Fenetre_Resizable</span>(f, FALSE);
+<span class="fn">Construire_Fenetre</span>(f);
+<span class="fn">Afficher_Fenetre</span>(f);</pre>
+    </div>
+  </div>
+  <hr class="sep">
+  <div style="padding:14px 20px;">
+    <table class="attr-table">
+      <tr><th>Attribut XML</th><th>Valeurs</th><th>Fonction C</th></tr>
+      <tr><td><code class="a">id</code></td><td>texte libre</td><td><code class="f">Creer_Fenetre(id, ...)</code></td></tr>
+      <tr><td><code class="a">titre</code></td><td>texte libre</td><td><code class="f">Creer_Fenetre(..., titre, ...)</code></td></tr>
+      <tr><td><code class="a">largeur</code> / <code class="a">hauteur</code></td><td>nombre px</td><td><code class="f">Creer_Fenetre(..., largeur, hauteur)</code></td></tr>
+      <tr><td><code class="a">position</code></td><td><code class="v">centre</code> / <code class="v">souris</code></td><td><code class="f">Set_Fenetre_Default_Position(POS_CENTRE)</code></td></tr>
+      <tr><td><code class="a">bgcolor</code></td><td><code class="v">#rrggbb</code></td><td><code class="f">Set_Fenetre_BgColor(f, couleur)</code></td></tr>
+      <tr><td><code class="a">icone</code></td><td>chemin fichier</td><td><code class="f">Set_Fenetre_Icon(f, chemin)</code></td></tr>
+      <tr><td><code class="a">redimensionnable</code></td><td><code class="v">non</code></td><td><code class="f">Set_Fenetre_Resizable(f, FALSE)</code></td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ LAYOUT / SIDEBAR / STACK ═══ -->
+<h2 id="layout"><span class="icon">📐</span> layout · sidebar · stack · page</h2>
+
+<div class="widget-card">
+  <div class="wc-head">
+    <span class="wc-tag">&lt;layout&gt;</span>
+    <span class="wc-fn">GtkBox horizontal (automatique)</span>
+    <span class="wc-desc">Conteneur racine = sidebar + stack côte à côte</span>
+  </div>
+  <div class="twin">
+    <div class="twin-col">
+      <div class="twin-label xml-l">Structure type XML</div>
+      <pre><span class="x">&lt;layout&gt;</span>
+
+  <span class="x">&lt;sidebar</span> <span class="a">largeur</span>=<span class="v">"260"</span> <span class="a">bg</span>=<span class="v">"#2c3e50"</span><span class="x">&gt;</span>
+    <span class="cm">&lt;!-- logo, menu... --&gt;</span>
+  <span class="x">&lt;/sidebar&gt;</span>
+
+  <span class="x">&lt;stack</span> <span class="a">id</span>=<span class="v">"main_stack"</span>
+         <span class="a">page_initiale</span>=<span class="v">"dashboard"</span>
+         <span class="a">duree</span>=<span class="v">"200"</span><span class="x">&gt;</span>
+
+    <span class="x">&lt;page</span> <span class="a">nom</span>=<span class="v">"dashboard"</span><span class="x">&gt;</span>
+      <span class="cm">&lt;!-- widgets de la page --&gt;</span>
+    <span class="x">&lt;/page&gt;</span>
+
+    <span class="x">&lt;page</span> <span class="a">nom</span>=<span class="v">"employes"</span><span class="x">&gt;</span>
+      <span class="cm">&lt;!-- autres widgets --&gt;</span>
+    <span class="x">&lt;/page&gt;</span>
+
+  <span class="x">&lt;/stack&gt;</span>
+
+<span class="x">&lt;/layout&gt;</span></pre>
+    </div>
+    <div class="twin-col">
+      <div class="twin-label fn-l">Navigation entre pages (C ou action)</div>
+      <pre><span class="cm">// Changer de page depuis le code C :</span>
+<span class="fn">gtk_stack_set_visible_child_name</span>(
+    GTK_STACK(ui_stack_global),
+    <span class="st">"employes"</span>);
+
+<span class="cm">// Ou dans le XML via une action :</span>
+<span class="x">&lt;bouton</span> <span class="a">label</span>=<span class="v">"Voir Employés"</span>
+        <span class="a">action</span>=<span class="v">"nav_employes"</span><span class="x">/&gt;</span>
+
+<span class="cm">// ui_stack_global est déclaré dans :</span>
+<span class="cm">// ui_loader.h → GtkWidget *ui_stack_global;</span></pre>
+      <div class="twin-label fn-l" style="margin-top:16px;">Attributs sidebar / stack</div>
+      <table class="attr-table">
+        <tr><th>Attribut</th><th>Widget</th><th>Effet</th></tr>
+        <tr><td><code class="a">largeur</code></td><td>sidebar</td><td>Largeur fixe en px</td></tr>
+        <tr><td><code class="a">bg</code></td><td>sidebar</td><td>Couleur de fond</td></tr>
+        <tr><td><code class="a">page_initiale</code></td><td>stack</td><td>Page visible au démarrage</td></tr>
+        <tr><td><code class="a">duree</code></td><td>stack</td><td>Durée transition ms</td></tr>
+        <tr><td><code class="a">nom</code></td><td>page</td><td>Nom de la page (clé nav)</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ BOX ═══ -->
+<h2 id="box"><span class="icon">📦</span> box</h2>
+
+<div class="widget-card">
+  <div class="wc-head">
+    <span class="wc-tag">&lt;box&gt;</span>
+    <span class="wc-fn">Creer_Box() · Set_Box_*() · Ajouter_Box() · Appliquer_Box_Style()</span>
+    <span class="wc-desc">Conteneur principal — empile widgets en ligne ou colonne</span>
+  </div>
+  <div class="twin">
+    <div class="twin-col">
+      <div class="twin-label xml-l">XML</div>
+      <pre><span class="x">&lt;box</span>
+  <span class="a">id</span>=<span class="v">"ma_boite"</span>
+  <span class="a">orient</span>=<span class="v">"vert"</span>        <span class="cm">&lt;!-- vert / horiz --&gt;</span>
+  <span class="a">espacement</span>=<span class="v">"12"</span>
+  <span class="a">bg_color</span>=<span class="v">"#ffffff"</span>
+  <span class="a">border_color</span>=<span class="v">"#cccccc"</span>
+  <span class="a">border_width</span>=<span class="v">"1"</span>
+  <span class="a">border_radius</span>=<span class="v">"8"</span>
+  <span class="a">margin_top</span>=<span class="v">"20"</span>
+  <span class="a">margin_left</span>=<span class="v">"20"</span>
+  <span class="a">padding_top</span>=<span class="v">"10"</span>
+  <span class="a">expand</span>=<span class="v">"oui"</span><span class="x">&gt;</span>
+  <span class="cm">&lt;!-- enfants --&gt;</span>
+<span class="x">&lt;/box&gt;</span></pre>
+    </div>
+    <div class="twin-col">
+      <div class="twin-label fn-l">C équivalent</div>
+      <pre><span class="fn">Box</span> *b = <span class="fn">Creer_Box</span>(<span class="st">"ma_boite"</span>, ORIENT_VERT, 12);
+
+<span class="fn">Set_Box_BgColor</span>(b, <span class="st">"#ffffff"</span>);
+<span class="fn">Set_Box_Border</span>(b, 1, 8, <span class="st">"#cccccc"</span>);
+
+<span class="fn">Set_Layout_MarginTop</span>(b->layout, 20);
+<span class="fn">Set_Layout_MarginLeft</span>(b->layout, 20);
+<span class="fn">Set_Layout_PaddingTop</span>(b->layout, 10);
+
+<span class="cm">// Ajouter un enfant</span>
+<span class="fn">Ajouter_Box</span>(b, enfant-><span class="a">Widget</span>);
+
+<span class="cm">// Avec expand</span>
+<span class="fn">Ajouter_Box_Complet</span>(b, w, TRUE, TRUE, 0);
+
+<span class="fn">Appliquer_Box_Style</span>(b);
+<span class="fn">GtkWidget</span> *w = <span class="fn">Get_Box_Container</span>(b);</pre>
+    </div>
+  </div>
+  <hr class="sep">
+  <div style="padding:0 20px 14px;">
+    <div class="note">💡 <strong>orient</strong> accepte : <code class="v">vert</code> / <code class="v">vertical</code> / <code class="v">horiz</code> / <code class="v">horizontal</code>. L'attribut <code class="a">expand="oui"</code> sur un <strong>enfant</strong> lui fait prendre tout l'espace restant.</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ FRAME ═══ -->
+<h2 id="frame"><span class="icon">🖼️</span> frame</h2>
+
+<div class="widget-card">
+  <div class="wc-head">
+    <span class="wc-tag">&lt;frame&gt;</span>
+    <span class="wc-fn">Creer_Frame() · Set_Frame_*() · Set_Frame_Child() · Appliquer_Frame_Style()</span>
+  </div>
+  <div class="twin">
+    <div class="twin-col">
+      <div class="twin-label xml-l">XML</div>
+      <pre><span class="x">&lt;frame</span>
+  <span class="a">id</span>=<span class="v">"fr1"</span>
+  <span class="a">titre</span>=<span class="v">"Informations"</span>
+  <span class="a">bg_color</span>=<span class="v">"#ffffff"</span>
+  <span class="a">border_color</span>=<span class="v">"#cccccc"</span>
+  <span class="a">border_width</span>=<span class="v">"1"</span>
+  <span class="a">border_radius</span>=<span class="v">"8"</span>
+  <span class="a">label_align</span>=<span class="v">"gauche"</span>
+  <span class="a">largeur</span>=<span class="v">"300"</span>
+  <span class="a">hauteur</span>=<span class="v">"200"</span><span class="x">&gt;</span>
+  <span class="cm">&lt;!-- UN SEUL enfant --&gt;</span>
+  <span class="x">&lt;box .../&gt;</span>
+<span class="x">&lt;/frame&gt;</span></pre>
+    </div>
+    <div class="twin-col">
+      <div class="twin-label fn-l">C équivalent</div>
+      <pre><span class="fn">Frame</span> *fr = <span class="fn">Creer_Frame</span>(<span class="st">"fr1"</span>, <span class="st">"Informations"</span>);
+
+<span class="fn">Set_Frame_BgColor</span>(fr, <span class="st">"#ffffff"</span>);
+<span class="fn">Set_Frame_Border</span>(fr, 1, 8, <span class="st">"#cccccc"</span>);
+<span class="fn">Set_Frame_Label_Align</span>(fr, FRAME_LABEL_GAUCHE);
+<span class="fn">Set_Frame_Size</span>(fr, 300, 200);
+
+<span class="fn">Set_Frame_Child</span>(fr, enfant);
+
+<span class="fn">Appliquer_Frame_Style</span>(fr);
+<span class="fn">GtkWidget</span> *w = <span class="fn">Get_Frame_Container</span>(fr);</pre>
+    </div>
+  </div>
+  <div style="padding:0 20px 14px;">
+    <div class="note">⚠️ <code class="x">&lt;frame&gt;</code> n'accepte qu'<strong>un seul enfant direct</strong>. Pour plusieurs widgets à l'intérieur, imbriquer une <code class="x">&lt;box&gt;</code>.</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ SCROLL ═══ -->
+<h2 id="scroll"><span class="icon">📜</span> scroll</h2>
+
+<div class="widget-card">
+  <div class="wc-head">
+    <span class="wc-tag">&lt;scroll&gt;</span>
+    <span class="wc-fn">Creer_Scroll() · Set_Scroll_Policy() · Set_Scroll_Size() · Ajouter_Scroll()</span>
+  </div>
+  <div class="twin">
+    <div class="twin-col">
+      <div class="twin-label xml-l">XML</div>
+      <pre><span class="x">&lt;scroll</span>
+  <span class="a">id</span>=<span class="v">"sc1"</span>
+  <span class="a">largeur</span>=<span class="v">"-1"</span>
+  <span class="a">hauteur</span>=<span class="v">"400"</span>
+  <span class="a">politique_h</span>=<span class="v">"auto"</span>
+  <span class="a">politique_v</span>=<span class="v">"auto"</span>
+  <span class="a">expand</span>=<span class="v">"oui"</span><span class="x">&gt;</span>
+  <span class="cm">&lt;!-- un ou plusieurs enfants --&gt;</span>
+<span class="x">&lt;/scroll&gt;</span></pre>
+    </div>
+    <div class="twin-col">
+      <div class="twin-label fn-l">C + valeurs politique</div>
+      <pre><span class="fn">Scroll</span> *sc = <span class="fn">Creer_Scroll</span>(<span class="st">"sc1"</span>);
+<span class="fn">Set_Scroll_Policy</span>(sc, SCROLL_AUTO, SCROLL_AUTO);
+<span class="fn">Set_Scroll_Size</span>(sc, -1, 400);
+<span class="fn">Ajouter_Scroll</span>(sc, enfant);
+<span class="fn">Appliquer_Scroll_Style</span>(sc);</pre>
+      <table class="attr-table" style="margin-top:10px;">
+        <tr><th>Valeur XML</th><th>Constante C</th></tr>
+        <tr><td><code class="v">auto</code></td><td><code class="f">SCROLL_AUTO</code></td></tr>
+        <tr><td><code class="v">jamais</code></td><td><code class="f">SCROLL_JAMAIS</code></td></tr>
+        <tr><td><code class="v">toujours</code></td><td><code class="f">SCROLL_TOUJOURS</code></td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ LABEL ═══ -->
+<h2 id="label"><span class="icon">🏷️</span> label</h2>
+
+<div class="widget-card">
+  <div class="wc-head">
+    <span class="wc-tag">&lt;label&gt;</span>
+    <span class="wc-fn">Creer_Label() · Set_TextStyle_*() · Set_Label_*() · Appliquer_Label_Style()</span>
+  </div>
+  <div class="twin">
+    <div class="twin-col">
+      <div class="twin-label xml-l">XML</div>
+      <pre><span class="x">&lt;label</span>
+  <span class="a">texte</span>=<span class="v">"Bonjour Monde"</span>
+  <span class="a">police</span>=<span class="v">"Arial"</span>
+  <span class="a">taille</span>=<span class="v">"16"</span>
+  <span class="a">couleur</span>=<span class="v">"#2c3e50"</span>
+  <span class="a">gras</span>=<span class="v">"oui"</span>
+  <span class="a">italique</span>=<span class="v">"oui"</span>
+  <span class="a">souligne</span>=<span class="v">"oui"</span>
+  <span class="a">wrap</span>=<span class="v">"oui"</span>
+  <span class="a">largeur</span>=<span class="v">"260"</span>
+  <span class="a">selectable</span>=<span class="v">"oui"</span>
+  <span class="a">justification</span>=<span class="v">"centre"</span>
+  <span class="a">align</span>=<span class="v">"debut"</span>
+  <span class="a">margin_top</span>=<span class="v">"12"</span>
+  <span class="a">margin_bottom</span>=<span class="v">"4"</span>
+  <span class="a">margin_left</span>=<span class="v">"8"</span>
+  <span class="a">margin_right</span>=<span class="v">"8"</span><span class="x">/&gt;</span></pre>
+    </div>
+    <div class="twin-col">
+      <div class="twin-label fn-l">C équivalent</div>
+      <pre><span class="fn">MonLabel</span> *l = <span class="fn">Creer_Label</span>(<span class="st">"Bonjour Monde"</span>);
+
+<span class="fn">Set_TextStyle_Font</span>(l->style, <span class="st">"Arial"</span>);
+<span class="fn">Set_TextStyle_FontSize</span>(l->style, 16);
+<span class="fn">Set_TextStyle_Color</span>(l->style, <span class="st">"#2c3e50"</span>);
+<span class="fn">Set_TextStyle_Bold</span>(l->style, TRUE);
+<span class="fn">Set_TextStyle_Italic</span>(l->style, TRUE);
+<span class="fn">Set_TextStyle_Underline</span>(l->style, TRUE);
+
+<span class="fn">Set_Label_Wrap</span>(l, TRUE);
+<span class="fn">Set_Label_Selectable</span>(l, TRUE);
+<span class="fn">Set_Label_Justification</span>(l, JUSTIFY_CENTRE);
+<span class="fn">Appliquer_Label_Style</span>(l);
+
+<span class="cm">// Marges et alignement (GTK direct)</span>
+gtk_widget_set_margin_top(l-><span class="a">Widget</span>, 12);
+gtk_widget_set_margin_bottom(l-><span class="a">Widget</span>, 4);
+gtk_widget_set_halign(l-><span class="a">Widget</span>, GTK_ALIGN_START);</pre>
+    </div>
+  </div>
+  <hr class="sep">
+  <div style="padding:0 20px 14px;">
+    <table class="attr-table">
+      <tr><th>Attribut XML</th><th>Valeurs possibles</th><th>Constante C</th></tr>
+      <tr><td><code class="a">justification</code></td><td><code class="v">gauche</code> / <code class="v">centre</code> / <code class="v">droite</code> / <code class="v">remplir</code></td><td><code class="f">JUSTIFY_GAUCHE/CENTRE/DROITE/REMPLIR</code></td></tr>
+      <tr><td><code class="a">align</code></td><td><code class="v">debut</code> / <code class="v">gauche</code> / <code class="v">centre</code> / <code class="v">fin</code> / <code class="v">droite</code></td><td><code class="f">GTK_ALIGN_START/CENTER/END</code></td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ ENTRYFIELD ═══ -->
+<h2 id="entryfield"><span class="icon">✏️</span> entryfield</h2>
+
+<div class="widget-card">
+  <div class="wc-head">
+    <span class="wc-tag">&lt;entryfield&gt;</span>
+    <span class="wc-fn">Creer_EntryField() · Set_EntryField_*()</span>
+    <span class="wc-desc">Champ de texte une ligne</span>
+  </div>
+  <div class="twin">
+    <div class="twin-col">
+      <div class="twin-label xml-l">XML</div>
+      <pre><span class="x">&lt;entryfield</span>
+  <span class="a">id</span>=<span class="v">"ent_nom"</span>
+  <span class="a">placeholder</span>=<span class="v">"ex: Karim"</span>
+  <span class="a">texte</span>=<span class="v">"Valeur initiale"</span>
+  <span class="a">largeur</span>=<span class="v">"300"</span>
+  <span class="a">hauteur</span>=<span class="v">"36"</span>
+  <span class="a">max</span>=<span class="v">"64"</span>
+  <span class="a">visible</span>=<span class="v">"non"</span>    <span class="cm">&lt;!-- masquer le champ --&gt;</span>
+  <span class="a">editable</span>=<span class="v">"non"</span>  <span class="cm">&lt;!-- lecture seule --&gt;</span>
+  <span class="a">masque</span>=<span class="v">"oui"</span>    <span class="cm">&lt;!-- mot de passe *** --&gt;</span>
+  <span class="a">bg_color</span>=<span class="v">"#ffffff"</span>
+  <span class="a">border_size</span>=<span class="v">"2"</span>
+  <span class="a">border_radius</span>=<span class="v">"6"</span>
+  <span class="a">border_color</span>=<span class="v">"#3498db"</span><span class="x">/&gt;</span></pre>
+    </div>
+    <div class="twin-col">
+      <div class="twin-label fn-l">C équivalent</div>
+      <pre><span class="fn">EntryField</span> *ef = <span class="fn">Creer_EntryField</span>(<span class="st">"ent_nom"</span>);
+
+<span class="fn">Set_EntryField_Placeholder</span>(ef, <span class="st">"ex: Karim"</span>);
+<span class="fn">Set_EntryField_Text</span>(ef, <span class="st">"Valeur initiale"</span>);
+<span class="fn">Set_EntryField_Size</span>(ef, 300, 36);
+<span class="fn">Set_EntryField_MaxLength</span>(ef, 64);
+
+<span class="fn">Set_EntryField_Visible</span>(ef, CACHE);
+<span class="fn">Set_EntryField_Editable</span>(ef, LECTURE_SEULE);
+
+<span class="cm">// Mot de passe</span>
+gtk_entry_set_visibility(
+    GTK_ENTRY(ef-><span class="a">Widget</span>), FALSE);
+
+<span class="fn">Set_EntryField_BgColor</span>(ef, <span class="st">"#ffffff"</span>);
+<span class="fn">Set_EntryField_Border</span>(ef, 2, 6, <span class="st">"#3498db"</span>);</pre>
+      <div class="note" style="margin-top:10px;">⚠️ Utiliser <code class="a">max</code> <strong>ou</strong> <code class="a">max_length</code> (les deux sont acceptés après correction B6).</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ TEXTAREA ═══ -->
+<h2 id="textarea"><span class="icon">📝</span> textarea</h2>
+
+<div class="widget-card">
+  <div class="wc-head">
+    <span class="wc-tag">&lt;textarea&gt;</span>
+    <span class="wc-fn">Creer_TextArea() · Set_TextArea_*()</span>
+    <span class="wc-desc">Zone de texte multi-lignes</span>
+  </div>
+  <div class="twin">
+    <div class="twin-col">
+      <div class="twin-label xml-l">XML</div>
+      <pre><span class="x">&lt;textarea</span>
+  <span class="a">id</span>=<span class="v">"ta1"</span>
+  <span class="a">editable</span>=<span class="v">"oui"</span>
+  <span class="a">wrap</span>=<span class="v">"oui"</span>
+  <span class="a">hauteur</span>=<span class="v">"200"</span>
+  <span class="a">bg_color</span>=<span class="v">"#fdfefe"</span>
+  <span class="a">border_size</span>=<span class="v">"1"</span>
+  <span class="a">border_radius</span>=<span class="v">"6"</span>
+  <span class="a">border_color</span>=<span class="v">"#bdc3c7"</span>
+  <span class="a">texte</span>=<span class="v">"Contenu initial"</span>
+  <span class="a">expand</span>=<span class="v">"oui"</span><span class="x">/&gt;</span></pre>
+    </div>
+    <div class="twin-col">
+      <div class="twin-label fn-l">C équivalent</div>
+      <pre><span class="fn">TextArea</span> *ta = <span class="fn">Creer_TextArea</span>(<span class="st">"ta1"</span>);
+
+<span class="fn">Set_TextArea_Editable</span>(ta, MODIFIABLE);
+<span class="fn">Set_TextArea_WrapMode</span>(ta, WRAP);
+<span class="fn">Set_TextArea_Size</span>(ta, -1, 200);
+<span class="fn">Set_TextArea_BgColor</span>(ta, <span class="st">"#fdfefe"</span>);
+<span class="fn">Set_TextArea_Border</span>(ta, 1, 6, <span class="st">"#bdc3c7"</span>);
+<span class="fn">Set_TextArea_Text</span>(ta, <span class="st">"Contenu initial"</span>);
+
+<span class="cm">// Le widget à insérer est ScrolledWin :</span>
+<span class="fn">Ajouter_Widget_Fenetre</span>(f, ta-><span class="a">ScrolledWin</span>);</pre>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ BOUTON ═══ -->
+<h2 id="bouton"><span class="icon">🔘</span> bouton</h2>
+
+<div class="widget-card">
+  <div class="wc-head">
+    <span class="wc-tag">&lt;bouton&gt;</span>
+    <span class="wc-fn">Creer_Button() · Set_Button_*() · Appliquer_Button_Style()</span>
+  </div>
+  <div class="twin">
+    <div class="twin-col">
+      <div class="twin-label xml-l">XML</div>
+      <pre><span class="x">&lt;bouton</span>
+  <span class="a">id</span>=<span class="v">"btn_ok"</span>
+  <span class="a">label</span>=<span class="v">"Valider"</span>
+  <span class="a">bg_color</span>=<span class="v">"#3498db"</span>
+  <span class="a">border_color</span>=<span class="v">"#2980b9"</span>
+  <span class="a">couleur_texte</span>=<span class="v">"#ffffff"</span>
+  <span class="a">border_radius</span>=<span class="v">"6"</span>
+  <span class="a">border_size</span>=<span class="v">"1"</span>
+  <span class="a">largeur</span>=<span class="v">"120"</span>
+  <span class="a">hauteur</span>=<span class="v">"36"</span>
+  <span class="a">gras</span>=<span class="v">"oui"</span>
+  <span class="a">action</span>=<span class="v">"dialog_ok"</span><span class="x">/&gt;</span></pre>
+    </div>
+    <div class="twin-col">
+      <div class="twin-label fn-l">C équivalent</div>
+      <pre><span class="fn">Button</span> *btn = <span class="fn">Creer_Button</span>(<span class="st">"btn_ok"</span>, <span class="st">"Valider"</span>);
+
+<span class="fn">Set_Button_BgColor</span>(btn, <span class="st">"#3498db"</span>);
+<span class="fn">Set_Button_BorderColor</span>(btn, <span class="st">"#2980b9"</span>);
+<span class="fn">Set_TextStyle_Color</span>(btn->text, <span class="st">"#ffffff"</span>);
+<span class="fn">Set_Button_BorderRadius</span>(btn, 6);
+<span class="fn">Set_Button_BorderSize</span>(btn, 1);
+<span class="fn">Set_Button_Size</span>(btn, 120, 36);
+<span class="fn">Set_TextStyle_Bold</span>(btn->text, TRUE);
+
+<span class="fn">Appliquer_Button_Style</span>(btn);
+<span class="fn">Afficher_Button</span>(btn);
+
+<span class="cm">// Connecter un callback manuellement :</span>
+g_signal_connect(btn-><span class="a">Widget</span>, <span class="st">"clicked"</span>,
+    G_CALLBACK(ma_fonction), NULL);</pre>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ CHECKBOX ═══ -->
+<h2 id="checkbox"><span class="icon">☑️</span> checkbox · checkgroup</h2>
+
+<div class="widget-card">
+  <div class="wc-head">
+    <span class="wc-tag">&lt;checkbox&gt;</span> <span style="color:var(--muted)">·</span> <span class="wc-tag">&lt;checkgroup&gt;</span>
+    <span class="wc-fn">Creer_CheckBox() · Set_CheckBox_*()</span>
+  </div>
+  <div class="twin">
+    <div class="twin-col">
+      <div class="twin-label xml-l">XML — case seule</div>
+      <pre><span class="x">&lt;checkbox</span>
+  <span class="a">id</span>=<span class="v">"cb_sql"</span>
+  <span class="a">label</span>=<span class="v">"SQL"</span>
+  <span class="a">actif</span>=<span class="v">"oui"</span>
+  <span class="a">bg_color</span>=<span class="v">"#ffffff"</span>
+  <span class="a">couleur_label</span>=<span class="v">"#2c3e50"</span><span class="x">/&gt;</span>
+
+<span class="cm">&lt;!-- Groupe de cases --&gt;</span>
+<span class="x">&lt;checkgroup</span>
+  <span class="a">id</span>=<span class="v">"gc_comp"</span>
+  <span class="a">orientation</span>=<span class="v">"horiz"</span>
+  <span class="a">espacement</span>=<span class="v">"14"</span><span class="x">&gt;</span>
+  <span class="x">&lt;checkbox</span> <span class="a">id</span>=<span class="v">"Python"</span> <span class="a">label</span>=<span class="v">"Python"</span><span class="x">/&gt;</span>
+  <span class="x">&lt;checkbox</span> <span class="a">id</span>=<span class="v">"SQL"</span>    <span class="a">label</span>=<span class="v">"SQL"</span><span class="x">/&gt;</span>
+<span class="x">&lt;/checkgroup&gt;</span></pre>
+    </div>
+    <div class="twin-col">
+      <div class="twin-label fn-l">C équivalent</div>
+      <pre><span class="fn">CheckBox</span> *cb = <span class="fn">Creer_CheckBox</span>(<span class="st">"cb_sql"</span>, <span class="st">"SQL"</span>);
+<span class="fn">Set_CheckBox_Active</span>(cb, TRUE);
+<span class="fn">Set_CheckBox_BgColor</span>(cb, <span class="st">"#ffffff"</span>);
+<span class="fn">Set_CheckBox_LabelColor</span>(cb, <span class="st">"#2c3e50"</span>);
+<span class="fn">Appliquer_CheckBox_Style</span>(cb);
+
+<span class="cm">// Lire la valeur</span>
+<span class="kw">gboolean</span> coché =
+    <span class="fn">Get_CheckBox_Active</span>(cb);</pre>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ RADIO ═══ -->
+<h2 id="radiogroup"><span class="icon">🔵</span> radiogroup</h2>
+
+<div class="widget-card">
+  <div class="wc-head">
+    <span class="wc-tag">&lt;radiogroup&gt;</span>
+    <span class="wc-fn">Creer_RadioButton() · Ajouter_RadioButton() · Set_RadioButton_Active()</span>
+  </div>
+  <div class="twin">
+    <div class="twin-col">
+      <div class="twin-label xml-l">XML</div>
+      <pre><span class="x">&lt;radiogroup</span>
+  <span class="a">id</span>=<span class="v">"gr_contrat"</span>
+  <span class="a">defaut</span>=<span class="v">"CDI"</span>
+  <span class="a">orientation</span>=<span class="v">"horiz"</span>
+  <span class="a">espacement</span>=<span class="v">"20"</span><span class="x">&gt;</span>
+  <span class="x">&lt;radio</span> <span class="a">id</span>=<span class="v">"CDI"</span>  <span class="a">label</span>=<span class="v">"CDI"</span><span class="x">/&gt;</span>
+  <span class="x">&lt;radio</span> <span class="a">id</span>=<span class="v">"CDD"</span>  <span class="a">label</span>=<span class="v">"CDD"</span><span class="x">/&gt;</span>
+  <span class="x">&lt;radio</span> <span class="a">id</span>=<span class="v">"ANAPEC"</span> <span class="a">label</span>=<span class="v">"ANAPEC"</span><span class="x">/&gt;</span>
+<span class="x">&lt;/radiogroup&gt;</span></pre>
+    </div>
+    <div class="twin-col">
+      <div class="twin-label fn-l">C équivalent</div>
+      <pre><span class="fn">GSList</span> *groupe = NULL;
+
+<span class="fn">RadioButton</span> *r1 = <span class="fn">Creer_RadioButton</span>(<span class="st">"CDI"</span>, <span class="st">"CDI"</span>);
+<span class="fn">RadioButton</span> *r2 = <span class="fn">Creer_RadioButton</span>(<span class="st">"CDD"</span>, <span class="st">"CDD"</span>);
+<span class="fn">RadioButton</span> *r3 = <span class="fn">Creer_RadioButton</span>(<span class="st">"ANAPEC"</span>, <span class="st">"ANAPEC"</span>);
+
+<span class="fn">Ajouter_RadioButton</span>(&groupe, r1);
+<span class="fn">Ajouter_RadioButton</span>(&groupe, r2);
+<span class="fn">Ajouter_RadioButton</span>(&groupe, r3);
+
+<span class="cm">// Sélectionner le défaut</span>
+<span class="fn">RadioButton</span> *def =
+    <span class="fn">Get_Groupe_Radio_Par_Id</span>(groupe, <span class="st">"CDI"</span>);
+<span class="fn">Set_RadioButton_Active</span>(def, TRUE);</pre>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ SWITCH ═══ -->
+<h2 id="switch"><span class="icon">🔛</span> switch</h2>
+
+<div class="widget-card">
+  <div class="wc-head">
+    <span class="wc-tag">&lt;switch&gt;</span>
+    <span class="wc-fn">Creer_SwitchButton() · Set_SwitchButton_*() · Construire_SwitchButton()</span>
+  </div>
+  <div class="twin">
+    <div class="twin-col">
+      <div class="twin-label xml-l">XML</div>
+      <pre><span class="x">&lt;switch</span>
+  <span class="a">id</span>=<span class="v">"sw_dark"</span>
+  <span class="a">label</span>=<span class="v">"Mode sombre"</span>
+  <span class="a">label_position</span>=<span class="v">"droite"</span>
+  <span class="a">actif</span>=<span class="v">"non"</span>
+  <span class="a">couleur_on</span>=<span class="v">"#2c3e50"</span>
+  <span class="a">couleur_off</span>=<span class="v">"#bdc3c7"</span>
+  <span class="a">couleur_label</span>=<span class="v">"#2c3e50"</span>
+  <span class="a">largeur</span>=<span class="v">"60"</span>
+  <span class="a">hauteur</span>=<span class="v">"28"</span><span class="x">/&gt;</span></pre>
+    </div>
+    <div class="twin-col">
+      <div class="twin-label fn-l">C + positions label</div>
+      <pre><span class="fn">SwitchButton</span> *sw = <span class="fn">Creer_SwitchButton</span>(<span class="st">"sw_dark"</span>);
+
+<span class="fn">Set_SwitchButton_Label</span>(sw,
+    <span class="st">"Mode sombre"</span>, SWITCH_LABEL_DROITE);
+<span class="fn">Set_SwitchButton_Actif</span>(sw, FALSE);
+<span class="fn">Set_SwitchButton_CouleurOn</span>(sw, <span class="st">"#2c3e50"</span>);
+<span class="fn">Set_SwitchButton_CouleurOff</span>(sw, <span class="st">"#bdc3c7"</span>);
+<span class="fn">Set_SwitchButton_Taille</span>(sw, 60, 28);
+<span class="fn">Construire_SwitchButton</span>(sw);</pre>
+      <table class="attr-table" style="margin-top:10px;">
+        <tr><th>label_position XML</th><th>Constante C</th></tr>
+        <tr><td><code class="v">gauche</code></td><td><code class="f">SWITCH_LABEL_GAUCHE</code></td></tr>
+        <tr><td><code class="v">droite</code></td><td><code class="f">SWITCH_LABEL_DROITE</code></td></tr>
+        <tr><td><code class="v">aucun</code></td><td><code class="f">SWITCH_LABEL_AUCUN</code></td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ MENU ═══ -->
+<h2 id="menu"><span class="icon">📋</span> menu + sousmenu</h2>
+
+<div class="widget-card">
+  <div class="wc-head">
+    <span class="wc-tag">&lt;menu&gt;</span> <span style="color:var(--muted)">+</span> <span class="wc-tag">&lt;sousmenu&gt;</span>
+    <span class="wc-fn">Creer_Menu() · Creer_SousMenu() · Ajouter_SousMenu_Menu() · Construire_Menu()</span>
+  </div>
+  <div class="twin">
+    <div class="twin-col">
+      <div class="twin-label xml-l">XML</div>
+      <pre><span class="x">&lt;menu</span>
+  <span class="a">id</span>=<span class="v">"menu_lat"</span>
+  <span class="a">orientation</span>=<span class="v">"vertical"</span>
+  <span class="a">position</span>=<span class="v">"gauche"</span>
+  <span class="a">largeur</span>=<span class="v">"220"</span>
+  <span class="a">fond</span>=<span class="v">"#2c3e50"</span>
+  <span class="a">couleur_texte</span>=<span class="v">"#ecf0f1"</span>
+  <span class="a">couleur_survol</span>=<span class="v">"#3498db"</span>
+  <span class="a">couleur_actif</span>=<span class="v">"#1abc9c"</span><span class="x">&gt;</span>
+
+  <span class="x">&lt;sousmenu</span> <span class="a">id</span>=<span class="v">"sm1"</span>
+             <span class="a">titre</span>=<span class="v">"Employés"</span>
+             <span class="a">direction</span>=<span class="v">"droite"</span><span class="x">&gt;</span>
+    <span class="x">&lt;item</span> <span class="a">id</span>=<span class="v">"it1"</span>
+          <span class="a">label</span>=<span class="v">"Liste"</span>
+          <span class="a">action</span>=<span class="v">"nav_employes"</span><span class="x">/&gt;</span>
+    <span class="x">&lt;separateur/&gt;</span>
+    <span class="cm">&lt;!-- Sous-menu imbriqué --&gt;</span>
+    <span class="x">&lt;sousmenu</span> <span class="a">id</span>=<span class="v">"sm2"</span>
+               <span class="a">titre</span>=<span class="v">"Nouveau"</span><span class="x">&gt;</span>
+      <span class="x">&lt;item</span> <span class="a">id</span>=<span class="v">"it2"</span>
+            <span class="a">label</span>=<span class="v">"CDI"</span>
+            <span class="a">action</span>=<span class="v">"nav_formulaire_cdi"</span><span class="x">/&gt;</span>
+    <span class="x">&lt;/sousmenu&gt;</span>
+  <span class="x">&lt;/sousmenu&gt;</span>
+
+<span class="x">&lt;/menu&gt;</span></pre>
+    </div>
+    <div class="twin-col">
+      <div class="twin-label fn-l">C équivalent</div>
+      <pre><span class="fn">Menu</span> *m = <span class="fn">Creer_Menu</span>(<span class="st">"menu_lat"</span>);
+<span class="fn">Set_Menu_CouleurFond</span>(m, <span class="st">"#2c3e50"</span>);
+<span class="fn">Set_Menu_CouleurTexte</span>(m, <span class="st">"#ecf0f1"</span>);
+<span class="fn">Set_Menu_CouleurSurvol</span>(m, <span class="st">"#3498db"</span>);
+<span class="fn">Set_Menu_CouleurActif</span>(m, <span class="st">"#1abc9c"</span>);
+<span class="fn">Set_Menu_Orientation</span>(m, MENU_VERTICAL);
+<span class="fn">Set_Menu_Position</span>(m, MENU_A_GAUCHE);
+<span class="fn">Set_Menu_TailleBarre</span>(m, 220);
+
+<span class="fn">SousMenu</span> *sm = <span class="fn">Creer_SousMenu</span>(<span class="st">"sm1"</span>, <span class="st">"Employés"</span>);
+<span class="fn">Set_SousMenu_Direction</span>(sm, SOUSMENU_VERS_DROITE);
+<span class="fn">Ajouter_Item_SousMenu</span>(sm, <span class="st">"it1"</span>, <span class="st">"Liste"</span>,
+    G_CALLBACK(fn_nav_employes), NULL);
+<span class="fn">Ajouter_Sep_SousMenu</span>(sm);
+<span class="fn">Construire_SousMenu</span>(sm);
+
+<span class="fn">Ajouter_SousMenu_Menu</span>(m, sm);
+<span class="fn">Construire_Menu</span>(m);</pre>
+      <table class="attr-table" style="margin-top:10px;">
+        <tr><th>direction XML</th><th>Constante C</th></tr>
+        <tr><td><code class="v">droite</code></td><td><code class="f">SOUSMENU_VERS_DROITE</code></td></tr>
+        <tr><td><code class="v">gauche</code></td><td><code class="f">SOUSMENU_VERS_GAUCHE</code></td></tr>
+        <tr><td><code class="v">bas</code></td><td><code class="f">SOUSMENU_VERS_BAS</code></td></tr>
+        <tr><td><code class="v">haut</code></td><td><code class="f">SOUSMENU_VERS_HAUT</code></td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ TOOLBAR ═══ -->
+<h2 id="toolbar"><span class="icon">🛠️</span> toolbar</h2>
+
+<div class="widget-card">
+  <div class="wc-head">
+    <span class="wc-tag">&lt;toolbar&gt;</span>
+    <span class="wc-fn">Creer_Toolbar() · Toolbar_Ajouter_*()</span>
+  </div>
+  <div class="twin">
+    <div class="twin-col">
+      <div class="twin-label xml-l">XML</div>
+      <pre><span class="x">&lt;toolbar</span> <span class="a">id</span>=<span class="v">"tb1"</span><span class="x">&gt;</span>
+  <span class="x">&lt;tb_bouton</span> <span class="a">type</span>=<span class="v">"nouveau"</span><span class="x">/&gt;</span>
+  <span class="x">&lt;tb_bouton</span> <span class="a">type</span>=<span class="v">"ouvrir"</span><span class="x">/&gt;</span>
+  <span class="x">&lt;tb_bouton</span> <span class="a">type</span>=<span class="v">"sauver"</span><span class="x">/&gt;</span>
+  <span class="x">&lt;tb_bouton</span> <span class="a">type</span>=<span class="v">"imprimer"</span><span class="x">/&gt;</span>
+  <span class="x">&lt;tb_sep/&gt;</span>
+  <span class="x">&lt;tb_bouton</span> <span class="a">type</span>=<span class="v">"chercher"</span><span class="x">/&gt;</span>
+  <span class="x">&lt;tb_bouton</span> <span class="a">type</span>=<span class="v">"quitter"</span><span class="x">/&gt;</span>
+<span class="x">&lt;/toolbar&gt;</span></pre>
+    </div>
+    <div class="twin-col">
+      <div class="twin-label fn-l">C équivalent</div>
+      <pre><span class="fn">Toolbar</span> *tb = <span class="fn">Creer_Toolbar</span>(<span class="st">"tb1"</span>);
+<span class="fn">Toolbar_Ajouter_Nouveau</span>(tb);
+<span class="fn">Toolbar_Ajouter_Ouvrir</span>(tb);
+<span class="fn">Toolbar_Ajouter_Sauver</span>(tb);
+<span class="fn">Toolbar_Ajouter_Imprimer</span>(tb);
+<span class="fn">Toolbar_Ajouter_Separateur</span>(tb);
+<span class="fn">Toolbar_Ajouter_Chercher</span>(tb);
+<span class="fn">Toolbar_Ajouter_Quitter</span>(tb);
+
+<span class="fn">GtkWidget</span> *w = <span class="fn">Get_Toolbar_Widget</span>(tb);</pre>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ HEADERBAR ═══ -->
+<h2 id="headerbar"><span class="icon">🔝</span> headerbar</h2>
+
+<div class="widget-card">
+  <div class="wc-head">
+    <span class="wc-tag">&lt;headerbar&gt;</span>
+    <span class="wc-fn">Creer_HeaderBar() · Set_HeaderBar_*() · Appliquer_HeaderBar_Style()</span>
+  </div>
+  <div class="twin">
+    <div class="twin-col">
+      <div class="twin-label xml-l">XML</div>
+      <pre><span class="x">&lt;headerbar</span>
+  <span class="a">id</span>=<span class="v">"hb1"</span>
+  <span class="a">titre</span>=<span class="v">"Mon App"</span>
+  <span class="a">sous_titre</span>=<span class="v">"Sous-titre"</span>
+  <span class="a">fond</span>=<span class="v">"#2c3e50"</span>
+  <span class="a">couleur_texte</span>=<span class="v">"#ffffff"</span>
+  <span class="a">hauteur</span>=<span class="v">"54"</span>
+  <span class="a">btn_min</span>=<span class="v">"oui"</span>
+  <span class="a">btn_max</span>=<span class="v">"oui"</span>
+  <span class="a">btn_close</span>=<span class="v">"oui"</span><span class="x">&gt;</span>
+  <span class="x">&lt;icone</span> <span class="a">nom</span>=<span class="v">"go-home-symbolic"</span>
+         <span class="a">position</span>=<span class="v">"gauche"</span>
+         <span class="a">action</span>=<span class="v">"nav_dashboard"</span><span class="x">/&gt;</span>
+  <span class="x">&lt;icone</span> <span class="a">nom</span>=<span class="v">"system-search-symbolic"</span>
+         <span class="a">position</span>=<span class="v">"droite"</span><span class="x">/&gt;</span>
+<span class="x">&lt;/headerbar&gt;</span></pre>
+    </div>
+    <div class="twin-col">
+      <div class="twin-label fn-l">C équivalent</div>
+      <pre><span class="fn">HeaderBar</span> *hb = <span class="fn">Creer_HeaderBar</span>(
+    <span class="st">"hb1"</span>, <span class="st">"Mon App"</span>);
+
+<span class="fn">Set_HeaderBar_SousTitre</span>(hb, <span class="st">"Sous-titre"</span>);
+<span class="fn">Set_HeaderBar_BgColor</span>(hb, <span class="st">"#2c3e50"</span>);
+<span class="fn">Set_HeaderBar_Height</span>(hb, 54);
+<span class="fn">Set_HeaderBar_Toggles</span>(hb, TRUE, TRUE, TRUE);
+
+<span class="fn">Appliquer_HeaderBar_Style</span>(hb);
+<span class="fn">Afficher_HeaderBar</span>(hb);
+
+<span class="cm">// Icônes (GTK direct)</span>
+<span class="fn">GtkWidget</span> *btn = gtk_button_new_from_icon_name(
+    <span class="st">"go-home-symbolic"</span>, GTK_ICON_SIZE_BUTTON);
+gtk_header_bar_pack_start(
+    GTK_HEADER_BAR(hb-><span class="a">Widget</span>), btn);</pre>
+      <div class="note" style="margin-top:10px;">⚠️ La <code class="x">&lt;headerbar&gt;</code> doit être <strong>enfant direct</strong> de <code class="x">&lt;fenetre&gt;</code> pour remplacer la barre système. Sinon elle s'affiche comme widget normal.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ TABLE ═══ -->
+<h2 id="table"><span class="icon">📊</span> table</h2>
+
+<div class="widget-card">
+  <div class="wc-head">
+    <span class="wc-tag">&lt;table&gt;</span>
+    <span class="wc-fn">Creer_Table() · Ajouter_Colonne() · Construire_Table() · Ajouter_Ligne()</span>
+  </div>
+  <div class="twin">
+    <div class="twin-col">
+      <div class="twin-label xml-l">XML</div>
+      <pre><span class="x">&lt;table</span> <span class="a">id</span>=<span class="v">"tbl1"</span> <span class="a">hauteur</span>=<span class="v">"300"</span><span class="x">&gt;</span>
+
+  <span class="x">&lt;colonnes&gt;</span>
+    <span class="x">&lt;colonne</span> <span class="a">titre</span>=<span class="v">"Nom"</span>
+             <span class="a">type</span>=<span class="v">"texte"</span><span class="x">/&gt;</span>
+    <span class="x">&lt;colonne</span> <span class="a">titre</span>=<span class="v">"Email"</span>
+             <span class="a">type</span>=<span class="v">"texte"</span><span class="x">/&gt;</span>
+    <span class="x">&lt;colonne</span> <span class="a">titre</span>=<span class="v">"Actif"</span>
+             <span class="a">type</span>=<span class="v">"checkbox"</span><span class="x">/&gt;</span>
+  <span class="x">&lt;/colonnes&gt;</span>
+
+  <span class="x">&lt;crud</span> <span class="a">ajouter</span>=<span class="v">"oui"</span>
+        <span class="a">modifier</span>=<span class="v">"oui"</span>
+        <span class="a">supprimer</span>=<span class="v">"oui"</span>
+        <span class="a">vider</span>=<span class="v">"oui"</span><span class="x">/&gt;</span>
+
+  <span class="x">&lt;donnees&gt;</span>
+    <span class="x">&lt;ligne</span> <span class="a">c1</span>=<span class="v">"Alice"</span>
+           <span class="a">c2</span>=<span class="v">"alice@ex.com"</span>
+           <span class="a">c3</span>=<span class="v">"oui"</span><span class="x">/&gt;</span>
+  <span class="x">&lt;/donnees&gt;</span>
+
+<span class="x">&lt;/table&gt;</span></pre>
+    </div>
+    <div class="twin-col">
+      <div class="twin-label fn-l">C équivalent</div>
+      <pre><span class="fn">Table</span> *tbl = <span class="fn">Creer_Table</span>(<span class="st">"tbl1"</span>);
+
+<span class="fn">Ajouter_Colonne</span>(tbl, <span class="st">"Nom"</span>,   COL_TEXT);
+<span class="fn">Ajouter_Colonne</span>(tbl, <span class="st">"Email"</span>, COL_TEXT);
+<span class="fn">Ajouter_Colonne</span>(tbl, <span class="st">"Actif"</span>, COL_CHECK);
+
+<span class="fn">Afficher_Barre_Actions</span>(tbl,
+    TRUE, TRUE, TRUE, TRUE);
+
+<span class="fn">Construire_Table</span>(tbl);
+
+<span class="fn">TableRow</span> r = {0};
+r.cellules[0] = <span class="st">"Alice"</span>;
+r.cellules[1] = <span class="st">"alice@ex.com"</span>;
+<span class="fn">Ajouter_Ligne</span>(tbl, &r);</pre>
+      <table class="attr-table" style="margin-top:10px;">
+        <tr><th>type XML</th><th>Constante C</th></tr>
+        <tr><td><code class="v">texte</code></td><td><code class="f">COL_TEXT</code></td></tr>
+        <tr><td><code class="v">editable</code></td><td><code class="f">COL_EDIT</code></td></tr>
+        <tr><td><code class="v">checkbox</code></td><td><code class="f">COL_CHECK</code></td></tr>
+        <tr><td><code class="v">icone</code></td><td><code class="f">COL_ICON</code></td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ IMAGE ═══ -->
+<h2 id="image"><span class="icon">🖼️</span> image</h2>
+
+<div class="widget-card">
+  <div class="wc-head">
+    <span class="wc-tag">&lt;image&gt;</span>
+    <span class="wc-fn">Creer_Image() · Set_Image_*() · Construire_Image() · Activer_Image_Dialogue()</span>
+  </div>
+  <div class="twin">
+    <div class="twin-col">
+      <div class="twin-label xml-l">XML</div>
+      <pre><span class="x">&lt;image</span>
+  <span class="a">id</span>=<span class="v">"img1"</span>
+  <span class="a">largeur</span>=<span class="v">"120"</span>
+  <span class="a">hauteur</span>=<span class="v">"140"</span>
+  <span class="a">chemin</span>=<span class="v">"photo.jpg"</span>
+  <span class="a">rayon_bordure</span>=<span class="v">"8"</span>
+  <span class="a">epaisseur_bordure</span>=<span class="v">"2"</span>
+  <span class="a">couleur_bordure</span>=<span class="v">"#3498db"</span>
+  <span class="a">placeholder_texte</span>=<span class="v">"Cliquer..."</span>
+  <span class="a">placeholder_couleur</span>=<span class="v">"#ecf0f1"</span>
+  <span class="a">conserver_ratio</span>=<span class="v">"oui"</span>
+  <span class="a">dialogue</span>=<span class="v">"oui"</span>
+  <span class="a">dragdrop</span>=<span class="v">"oui"</span><span class="x">/&gt;</span></pre>
+    </div>
+    <div class="twin-col">
+      <div class="twin-label fn-l">C équivalent</div>
+      <pre><span class="fn">Image</span> *img = <span class="fn">Creer_Image</span>(<span class="st">"img1"</span>);
+
+<span class="fn">Set_Image_Taille</span>(img, 120, 140);
+<span class="fn">Set_Image_Chemin</span>(img, <span class="st">"photo.jpg"</span>);
+<span class="fn">Set_Image_Rayon_Bordure</span>(img, 8);
+<span class="fn">Set_Image_Epaisseur_Bordure</span>(img, 2);
+<span class="fn">Set_Image_Couleur_Bordure</span>(img, <span class="st">"#3498db"</span>);
+<span class="fn">Set_Image_Placeholder</span>(img,
+    <span class="st">"Cliquer..."</span>, <span class="st">"#ecf0f1"</span>);
+<span class="fn">Set_Image_Conserver_Ratio</span>(img, TRUE);
+<span class="fn">Construire_Image</span>(img);
+<span class="fn">Activer_Image_Dialogue</span>(img);
+<span class="fn">Activer_Image_DragDrop</span>(img);</pre>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ PROGRESSBAR + SEARCHBAR + CALENDAR ═══ -->
+<h2 id="progressbar"><span class="icon">📈</span> progressbar · searchbar · calendar</h2>
+
+<div class="widget-card">
+  <div class="wc-head"><span class="wc-tag">&lt;progressbar&gt;</span><span class="wc-fn">Creer_ProgressBar() · Set_ProgressBar_*() · Appliquer_ProgressBar_Style()</span></div>
+  <div class="twin">
+    <div class="twin-col">
+      <div class="twin-label xml-l">XML</div>
+      <pre><span class="x">&lt;progressbar</span>
+  <span class="a">id</span>=<span class="v">"pb1"</span>
+  <span class="a">valeur</span>=<span class="v">"0.73"</span>
+  <span class="a">largeur</span>=<span class="v">"400"</span>
+  <span class="a">hauteur</span>=<span class="v">"24"</span>
+  <span class="a">couleur_barre</span>=<span class="v">"#3498db"</span>
+  <span class="a">couleur_fond</span>=<span class="v">"#dfe6e9"</span>
+  <span class="a">texte</span>=<span class="v">"73%"</span>
+  <span class="a">afficher_texte</span>=<span class="v">"oui"</span><span class="x">/&gt;</span></pre>
+    </div>
+    <div class="twin-col">
+      <div class="twin-label fn-l">C</div>
+      <pre><span class="fn">ProgressBar</span> *pb = <span class="fn">Creer_ProgressBar</span>(<span class="st">"pb1"</span>);
+<span class="fn">Set_ProgressBar_Type</span>(pb, PROGRESSBAR_HORIZONTAL);
+<span class="fn">Set_ProgressBar_Size</span>(pb, 400, 24);
+<span class="fn">Set_ProgressBar_Value</span>(pb, 0.73);
+<span class="fn">Set_ProgressBar_ShowText</span>(pb, TRUE);
+<span class="fn">Set_ProgressBar_Text</span>(pb, <span class="st">"73%"</span>);
+<span class="fn">Set_ProgressBar_Color</span>(pb,<span class="st">"#3498db"</span>,<span class="st">"#dfe6e9"</span>);
+<span class="fn">Appliquer_ProgressBar_Style</span>(pb);</pre>
+    </div>
+  </div>
+</div>
+
+<div class="widget-card" style="margin-top:16px;">
+  <div class="wc-head"><span class="wc-tag">&lt;searchbar&gt;</span><span class="wc-fn">Creer_SearchBar() · Set_SearchBar_*() · Construire_SearchBar()</span></div>
+  <div class="twin">
+    <div class="twin-col">
+      <div class="twin-label xml-l">XML</div>
+      <pre><span class="x">&lt;searchbar</span>
+  <span class="a">id</span>=<span class="v">"sb1"</span>
+  <span class="a">placeholder</span>=<span class="v">"Rechercher..."</span>
+  <span class="a">largeur</span>=<span class="v">"350"</span>
+  <span class="a">hauteur</span>=<span class="v">"36"</span>
+  <span class="a">couleur_fond</span>=<span class="v">"#ffffff"</span>
+  <span class="a">couleur_texte</span>=<span class="v">"#222222"</span>
+  <span class="a">couleur_bordure</span>=<span class="v">"#3498db"</span>
+  <span class="a">rayon_bordure</span>=<span class="v">"6"</span><span class="x">/&gt;</span></pre>
+    </div>
+    <div class="twin-col">
+      <div class="twin-label fn-l">C</div>
+      <pre><span class="fn">SearchBar</span> *sb = <span class="fn">Creer_SearchBar</span>(<span class="st">"sb1"</span>);
+<span class="fn">Set_SearchBar_Placeholder</span>(sb,<span class="st">"Rechercher..."</span>);
+<span class="fn">Set_SearchBar_Taille</span>(sb, 350, 36);
+<span class="fn">Set_SearchBar_CouleurFond</span>(sb, <span class="st">"#ffffff"</span>);
+<span class="fn">Set_SearchBar_CouleurTexte</span>(sb, <span class="st">"#222222"</span>);
+<span class="fn">Set_SearchBar_CouleurBordure</span>(sb,<span class="st">"#3498db"</span>);
+<span class="fn">Set_SearchBar_RayonBordure</span>(sb, 6);
+<span class="fn">Construire_SearchBar</span>(sb);</pre>
+    </div>
+  </div>
+</div>
+
+<div class="widget-card" id="calendar" style="margin-top:16px;">
+  <div class="wc-head"><span class="wc-tag">&lt;calendar&gt;</span><span class="wc-fn">Creer_Calendar()</span></div>
+  <div class="twin">
+    <div class="twin-col">
+      <div class="twin-label xml-l">XML</div>
+      <pre><span class="x">&lt;calendar</span> <span class="a">id</span>=<span class="v">"cal1"</span><span class="x">/&gt;</span></pre>
+    </div>
+    <div class="twin-col">
+      <div class="twin-label fn-l">C</div>
+      <pre><span class="fn">Calendar</span> *cal = <span class="fn">Creer_Calendar</span>();
+<span class="cm">// Récupérer le widget GTK :</span>
+<span class="fn">GtkWidget</span> *w = cal-><span class="a">Widget</span>;</pre>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════ ACTIONS ═══ -->
+<h2 id="actions"><span class="icon">⚡</span> Toutes les actions disponibles (action="...")</h2>
+
+<table class="attr-table" style="margin-top:4px;">
+  <thead>
+    <tr><th>action="..."</th><th>Effet</th><th>Categorie</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code class="a">quitter</code></td><td>Ferme l'application</td><td>App</td></tr>
+    <tr><td><code class="a">plein_ecran</code></td><td>Bascule plein écran / fenêtré</td><td>App</td></tr>
+    <tr><td><code class="a">minimiser</code></td><td>Réduit la fenêtre</td><td>Fenêtre</td></tr>
+    <tr><td><code class="a">maximiser</code></td><td>Agrandit la fenêtre</td><td>Fenêtre</td></tr>
+    <tr><td><code class="a">restaurer</code></td><td>Restaure taille normale</td><td>Fenêtre</td></tr>
+    <tr><td><code class="a">dialog_info</code></td><td>Boîte de dialogue info</td><td>Dialogue</td></tr>
+    <tr><td><code class="a">dialog_ok</code></td><td>Boîte "Action exécutée"</td><td>Dialogue</td></tr>
+    <tr><td><code class="a">dialog_question</code></td><td>Boîte Oui/Non interactive</td><td>Dialogue</td></tr>
+    <tr><td><code class="a">dialog_erreur</code></td><td>Boîte d'erreur</td><td>Dialogue</td></tr>
+    <tr><td><code class="a">theme_sombre</code></td><td>Active thème sombre GTK</td><td>Thème</td></tr>
+    <tr><td><code class="a">theme_clair</code></td><td>Active thème clair GTK</td><td>Thème</td></tr>
+    <tr><td><code class="a">theme_basculer</code></td><td>Bascule sombre/clair</td><td>Thème</td></tr>
+    <tr><td><code class="a">presse_copier</code></td><td>Copie le widget focalisé</td><td>Presse-papier</td></tr>
+    <tr><td><code class="a">presse_coller</code></td><td>Colle dans le widget focalisé</td><td>Presse-papier</td></tr>
+    <tr><td><code class="a">presse_couper</code></td><td>Coupe le widget focalisé</td><td>Presse-papier</td></tr>
+    <tr><td><code class="a">fichier_ouvrir</code></td><td>Dialogue "Ouvrir fichier"</td><td>Fichier</td></tr>
+    <tr><td><code class="a">fichier_sauver</code></td><td>Dialogue "Sauvegarder"</td><td>Fichier</td></tr>
+    <tr><td><code class="a">fichier_imprimer</code></td><td>Dialogue d'impression</td><td>Fichier</td></tr>
+    <tr><td><code class="a">debug_info</code></td><td>Affiche version GTK + résolution</td><td>Debug</td></tr>
+    <tr><td><code class="a">debug_print</code></td><td>Affiche "[action]..." dans console</td><td>Debug</td></tr>
+    <tr><td><code class="a">nav_dashboard</code></td><td>→ page "dashboard"</td><td>Navigation GRH</td></tr>
+    <tr><td><code class="a">nav_employes</code></td><td>→ page "employes"</td><td>Navigation GRH</td></tr>
+    <tr><td><code class="a">nav_formulaire</code></td><td>→ page "formulaire"</td><td>Navigation GRH</td></tr>
+    <tr><td><code class="a">nav_formulaire_cdi</code></td><td>→ page "formulaire" (CDI)</td><td>Navigation GRH</td></tr>
+    <tr><td><code class="a">nav_formulaire_anapec</code></td><td>→ page "formulaire" (ANAPEC)</td><td>Navigation GRH</td></tr>
+    <tr><td><code class="a">nav_contrats</code></td><td>→ page "contrats"</td><td>Navigation GRH</td></tr>
+    <tr><td><code class="a">nav_notes</code></td><td>→ page "notes"</td><td>Navigation GRH</td></tr>
+    <tr><td><code class="a">nav_conges</code></td><td>→ page "conges"</td><td>Navigation GRH</td></tr>
+    <tr><td><code class="a">nav_paie</code></td><td>→ page "paie"</td><td>Navigation GRH</td></tr>
+    <tr><td><code class="a">nav_bulletins</code></td><td>→ page "bulletins"</td><td>Navigation GRH</td></tr>
+    <tr><td><code class="a">nav_evaluations</code></td><td>→ page "evaluations"</td><td>Navigation GRH</td></tr>
+    <tr><td><code class="a">nav_objectifs</code></td><td>→ page "objectifs"</td><td>Navigation GRH</td></tr>
+    <tr><td><code class="a">nav_departements</code></td><td>→ page "departements"</td><td>Navigation GRH</td></tr>
+    <tr><td><code class="a">nav_competences</code></td><td>→ page "competences"</td><td>Navigation GRH</td></tr>
+    <tr><td><code class="a">nav_type_de_contrat</code></td><td>→ page "type_de_contrat"</td><td>Navigation GRH</td></tr>
+    <tr><td><code class="a">ajouter_employe</code></td><td>→ page "employes"</td><td>Navigation GRH</td></tr>
+    <tr><td><code class="a">effacer_form</code></td><td>Vide tous les champs de saisie</td><td>Métier GRH</td></tr>
+    <tr><td><code class="a">sauver_evaluation</code></td><td>Dialogue "Évaluation enregistrée"</td><td>Métier GRH</td></tr>
+    <tr><td><code class="a">effacer_eval</code></td><td>Réinitialise formulaire éval</td><td>Métier GRH</td></tr>
+    <tr><td><code class="a">generer_bulletins</code></td><td>Dialogue "Bulletins générés"</td><td>Métier GRH</td></tr>
+    <tr><td><code class="a">imprimer_bulletin</code></td><td>Dialogue d'impression bulletin</td><td>Métier GRH</td></tr>
+    <tr><td><code class="a">envoyer_bulletin_email</code></td><td>Dialogue "Email envoyé"</td><td>Métier GRH</td></tr>
+    <tr><td><code class="a">nav_textstyle_label</code></td><td>→ page "textstyle_label" (démo)</td><td>Navigation Démo</td></tr>
+    <tr><td><code class="a">nav_conteneurs</code></td><td>→ page "conteneurs"</td><td>Navigation Démo</td></tr>
+    <tr><td><code class="a">nav_saisie_image</code></td><td>→ page "saisie_image"</td><td>Navigation Démo</td></tr>
+    <tr><td><code class="a">nav_boutons_switch</code></td><td>→ page "boutons_switch"</td><td>Navigation Démo</td></tr>
+    <tr><td><code class="a">nav_table_search</code></td><td>→ page "table_search"</td><td>Navigation Démo</td></tr>
+    <tr><td><code class="a">nav_toolbar_progress</code></td><td>→ page "toolbar_progress"</td><td>Navigation Démo</td></tr>
+    <tr><td><code class="a">nav_menu_sousmenu</code></td><td>→ page "menu_sousmenu"</td><td>Navigation Démo</td></tr>
+    <tr><td><code class="a">nav_calendrier</code></td><td>→ page "calendrier"</td><td>Navigation Démo</td></tr>
+  </tbody>
+</table>
+
+<!-- ═══════════════════════════════ STYLE TEXTE COMMUN ═══ -->
+<h2 id="styletexte"><span class="icon">🎨</span> Style texte commun (TextStyle)</h2>
+
+<p style="color:#94a3b8; margin-bottom:14px; font-size:0.88rem;">
+  Ces attributs fonctionnent sur <strong>label</strong> et <strong>bouton</strong>. 
+  En C, ils passent tous par <code class="f">TextStyle</code> associé au widget.
+</p>
+
+<table class="attr-table">
+  <thead><tr><th>Attribut XML</th><th>Valeurs XML</th><th>Fonction C</th><th>Widgets</th></tr></thead>
+  <tbody>
+    <tr><td><code class="a">police</code></td><td>ex: <code class="v">Arial</code>, <code class="v">Ubuntu</code></td><td><code class="f">Set_TextStyle_Font(style, "Arial")</code></td><td>label, bouton</td></tr>
+    <tr><td><code class="a">taille</code></td><td>nombre entier</td><td><code class="f">Set_TextStyle_FontSize(style, 16)</code></td><td>label, bouton</td></tr>
+    <tr><td><code class="a">couleur</code></td><td><code class="v">#rrggbb</code></td><td><code class="f">Set_TextStyle_Color(style, "#2c3e50")</code></td><td>label, bouton</td></tr>
+    <tr><td><code class="a">gras</code></td><td><code class="v">oui</code> / <code class="v">vrai</code></td><td><code class="f">Set_TextStyle_Bold(style, TRUE)</code></td><td>label, bouton</td></tr>
+    <tr><td><code class="a">italique</code></td><td><code class="v">oui</code></td><td><code class="f">Set_TextStyle_Italic(style, TRUE)</code></td><td>label</td></tr>
+    <tr><td><code class="a">souligne</code></td><td><code class="v">oui</code></td><td><code class="f">Set_TextStyle_Underline(style, TRUE)</code></td><td>label</td></tr>
+  </tbody>
+</table>
+
+<div style="margin-top:20px; background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:16px 20px;">
+  <div style="font-size:0.8rem; font-weight:700; color:var(--fn); margin-bottom:10px;">Ajouter une action personnalisée (non prévue dans le XML)</div>
+  <pre><span class="cm">// 1. Définir la fonction (même signature pour tous)</span>
+<span class="kw">static void</span> <span class="fn">mon_action</span>(<span class="kw">gpointer</span> data) {
+    (void)data;
+    printf(<span class="st">"Mon action!\n"</span>);
+}
+
+<span class="cm">// 2. L'enregistrer (dans main ou dans Actions_Init)</span>
+<span class="fn">CB_Enregistrer</span>(<span class="st">"mon_action"</span>, mon_action);
+
+<span class="cm">// 3. L'utiliser dans le XML</span>
+<span class="x">&lt;bouton</span> <span class="a">label</span>=<span class="v">"Cliquer"</span> <span class="a">action</span>=<span class="v">"mon_action"</span><span class="x">/&gt;</span></pre>
+</div>
+
+<div style="text-align:center; color:var(--muted); font-family:'JetBrains Mono',monospace; font-size:0.72rem; padding: 40px 0 10px;">
+  GTKprojet — Guide d'utilisation · 22 widgets · 60+ attributs · 52 actions
+</div>
+
+</main>
+</div>
+
+<script>
+// Highlight active nav link on scroll
+const sections = document.querySelectorAll('h2[id], div[id]');
+const links = document.querySelectorAll('nav a');
+window.addEventListener('scroll', () => {
+  let cur = '';
+  sections.forEach(s => { if (window.scrollY >= s.offsetTop - 80) cur = s.id; });
+  links.forEach(l => {
+    l.classList.toggle('active', l.getAttribute('href') === '#'+cur);
+  });
+});
+</script>
+</body>
+</html>

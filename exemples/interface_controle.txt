@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Genere automatiquement depuis main_controle.c -->
+
+<fenetre id="f"
+         titre="hi"
+         largeur="800"
+         hauteur="800"
+         couleur_fond="beige"
+         position="centre"
+         redimensionnable="oui"
+>
+
+    <headerbar id="hb"
+          titre="Une interface particuliere"
+          fond="beige"
+>
+        <icone nom="mon_image.png" position="gauche"/>
+    </headerbar>
+
+    <menu id="M">
+        <sousmenu id="m1" titre="Ordinateur">
+            <sousmenu id="m2" titre="Portable">
+                <item id="m21" label="Marque"/>
+                <sousmenu id="m22" titre="Puissance">
+                    <item id="m221" label="Processor"/>
+                    <item id="m222" label="Vitesse"/>
+                    <item id="m223" label="DisqueDur"/>
+                    <item id="m23" label="Prix"/>
+                    <sousmenu id="m3" titre="Ecouteur" direction="droite">
+                    </sousmenu>
+
+                </sousmenu>
+
+            </sousmenu>
+
+        </sousmenu>
+
+    </menu>
+
+    <radiogroup id="grpRadio">
+        <radio id="r1" label="Homme"/>
+        <radio id="r2" label="Femme"/>
+        <frame id="f1" titre="Genre">
+            <entryfield id="et" max_length="100"/>
+            <frame id="f1" titre="Identifiant">
+                <entryfield id="et1" max_length="100" visible="non"/>
+                <frame id="f1" titre="Mot de passe">
+                    <checkbox id="c1" label="Afficher mot de passee"/>
+                    <textarea id="text" wrap="oui" border_size="4" border_radius="4" couleur_bordure="black" largeur="200" hauteur="100"/>
+                    <datepicker id="Choix de date" titre="Date" border_color="black"/>
+                    <radiogroup id="g">
+                        <radio id="r1" label="Moyen"/>
+                        <radio id="r2" label="FaCILE"/>
+                        <radio id="r3" label="difficile"/>
+                        <frame id="f6" titre="Defficulte de test" largeur="100" hauteur="100">
+                        </frame>
+
+                        <checkgroup id="grpcheck">
+                            <checkbox id="c1" label="Convival"/>
+                            <checkbox id="C2" label="Interessant"/>
+                            <checkbox id="c3" label="Facile a utiliser"/>
+                            <checkbox id="c4" label="Optimiste le travail"/>
+                            <frame id="f7" titre="Vos Commentaire en GTK +" largeur="100" hauteur="100">
+                            </frame>
+
+                            <bouton id="b" label="OK" image_fond="photo.jpg" rayon_bordure="10" action="dialog_image"/>
+
+                            <bouton id="b1" label="Quitter" image_fond="photo.jpg" rayon_bordure="10" action="quitter"/>
+
+                        </checkgroup>
+
+                    </radiogroup>
+
+                </frame>
+
+            </frame>
+
+        </frame>
+
+    </radiogroup>
+
+</fenetre>
+

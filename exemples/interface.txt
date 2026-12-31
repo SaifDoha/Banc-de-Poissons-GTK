@@ -1,0 +1,86 @@
+
+
+<fenetre id="f"
+         titre="hi"
+         largeur="600"
+         hauteur="600"
+         icone="mon_image.png"
+         couleur_fond="beige"
+         position="centre"
+         redimensionnable="oui"
+>
+
+                    <headerbar id="hb"
+          titre="Test fonctions gtk+"
+          fond="beige" icone="mon_image.png"
+>
+                       
+                       
+                    </headerbar>
+
+                     <toolbar id="tool">
+                    <tb_bouton type="nouveau"/>
+                    <tb_bouton type="ouvrir"/>
+                    <tb_bouton type="sauver"/>
+                    <tb_bouton type="imprimer"/>
+
+                     </toolbar>
+
+                    <menu id="M">
+                        <sousmenu id="m1" titre="MonChoix"> </sousmenu>
+                            <sousmenu id="m2" titre="votreChoix"> 
+                                <item id="m21" label="Sous choix1"/>
+                                <sousmenu id="m22" titre="Sous choix2">
+                                    <item id="m221" label="choix221"/>
+                                    <item id="m222" label="choix222"/>
+                                    <item id="m223" label="choix223"/> 
+                                </sousmenu>
+                                <item id="m23" label="Sous choix3"/>
+                             </sousmenu>   
+                    
+                                    <sousmenu id="m3" titre="LeurChoix" direction="droite"></sousmenu>
+                    </menu>
+
+
+    <box id="B"
+     orientation="vertical"
+     espacement="SPACING_NORMAL"
+     scrollable="oui"
+     bordure="10"
+     bordure_rayon="10"
+     couleur_bordure="black"
+     largeur="300"
+     hauteur="300"
+>
+        <label texte="Doha saif dmd me ----" align="centre"/>
+        <bouton id="b" label="hi word" image_fond="photo.jpg" rayon_bordure="10" action="dialog_image"/>
+
+        <entryfield id="et" placeholder="ecrire nom comme Doha" max_length="100"/>
+        <entryfield id="et1" placeholder="ecrire mots de passe" max_length="100" visible="non"/>
+        <textarea id="text" wrap="oui" border_size="10" border_radius="10" couleur_bordure="black" largeur="100" hauteur="100"/>
+        <checkgroup id="grpcheck">
+            <checkbox id="c1" label="natation"/>
+            <checkbox id="C2" label="sport "/>
+            <checkbox id="c3" label="Lire"/>
+        </checkgroup>
+
+            <radiogroup id="grpRadio">
+                <radio id="r1" label="option1"/>
+                <radio id="r2" label="option2"/>
+                <radio id="r3" label="option3"/>
+            </radiogroup>
+
+       
+
+    </box>
+    <switch id="switch" action="theme_basculer"/>
+
+    <datepicker id="date" titre="Date" border_color="black"/>
+    <calendar id="f->Widget"/>
+
+    <image id="img" chemin="photo.jpg" largeur="200" hauteur="200"/>
+
+    <searchbar id="search"/>
+
+</fenetre>
+

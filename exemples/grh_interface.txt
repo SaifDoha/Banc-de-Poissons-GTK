@@ -1,0 +1,78 @@
+<fenetre id="win1" titre="Mon App" largeur="800" hauteur="600"
+         position="centre"
+         couleur_fond="#c29b9b"
+         image_fond="photo.jpg"
+         icone="mon_image.png"
+         redimensionnable="vrai"
+         plein_ecran="non"
+         opacite="1.0"
+         scrollable="oui">
+
+
+<box id="b1" orientation="vertical" espacement="10"
+     couleur_fond="#ffffff"
+     margin_top="10" margin_bottom="10"
+     margin_left="10" margin_right="10"
+     padding_top="8" padding_bottom="8"
+     padding_left="8" padding_right="8"
+     align="centre"
+     scrollable="oui">
+
+<label texte="Bonjour" gras="vrai" taille="18" couleur="#2c3e50"
+       margin_top="10" margin_left="20" align="centre"/>
+
+
+<button id="btn" texte="OK"
+        couleur_fond="#2980b9" couleur_texte="#ffffff"
+        largeur="120" hauteur="36"
+        rayon_bordure="6"
+        taille="14" gras="vrai"
+        action="dialog_image"
+        image_fond="photo.jpg"
+        margin_top="10" margin_left="10"/>
+
+<frame id="fr1" titre="Mon Frame"
+       couleur_fond="#f9f9f9"
+       margin_top="10" margin_bottom="5"
+       margin_left="10" margin_right="10">
+   
+    <textarea id="ta1"
+            texte="Contenu initial"
+            largeur="-1" hauteur="150"
+            bg_color="#ffffff"
+            border_size="1" border_radius="6" border_color="#cccccc"
+            editable="vrai"
+            wrap="vrai"
+            margin_top="5"/>
+
+</frame>
+
+<checkbox id="cb1" label="Option A"
+          bg_color="transparent" couleur_label="#2c3e50"/>
+
+<checkgroup id="cg1" orientation="horiz" espacement="16">
+    <checkbox id="cb_a" label="Option A"/>
+    <checkbox id="cb_b" label="Option B"/>
+    <checkbox id="cb_c" label="Option C"/>
+</checkgroup>
+
+
+<radiogroup id="rg1" orientation="horiz" espacement="16" defaut="r_moyen">
+    <radio id="r_faible"   label="Faible"/>
+    <radio id="r_moyen"    label="Moyen"/>
+    <radio id="r_bien"     label="Bien"/>
+    <radio id="r_tresbien" label="Très Bien"/>
+</radiogroup>
+
+
+
+
+
+
+
+
+
+
+</box>
+</fenetre>
+
