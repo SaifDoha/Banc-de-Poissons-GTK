@@ -7,8 +7,11 @@
 #include <stdlib.h>
 
 /* ── Paramètres ────────────────────────────────────────────── */
-#define REQUIN_VITESSE_CROISIERE  2.2
-#define REQUIN_VITESSE_CHASSE     4.8
+/* La vitesse des requins suit le réglage général, comme celle des poissons. */
+#define REQUIN_VITESSE_CROISIERE  (2.2 * App->vitesse_globale)
+#define REQUIN_VITESSE_CHASSE     (4.8 * App->vitesse_globale)
+#define REQUIN_VITESSE_PILOTE     (13.0 * App->vitesse_globale) /* requin guidé par la souris */
+#define REQUIN_PORTEE_PILOTE      32.0  /* il attrape dans tout son cercle orange */
 #define REQUIN_PORTEE_DETECTION 260.0
 #define REQUIN_PORTEE_KILL       28.0
 #define REQUIN_ENERGIE_MAX        1.0
@@ -170,7 +173,7 @@ static void _update_requin(Requin *r)
         if (dist2 > 16.0) {
             double dist  = sqrt(dist2);
             double speed = dist * 0.18;
-            if (speed > REQUIN_VITESSE_CHASSE * 1.5) speed = REQUIN_VITESSE_CHASSE * 1.5;
+            if (speed > REQUIN_VITESSE_PILOTE) speed = REQUIN_VITESSE_PILOTE;
             r->velocity.x  = (dx / dist) * speed;
             r->velocity.y  = (dy / dist) * speed;
             r->position.x += r->velocity.x;
@@ -186,7 +189,7 @@ static void _update_requin(Requin *r)
                 if (!f->alive) continue;
                 double fdx = f->position.x - r->position.x;
                 double fdy = f->position.y - r->position.y;
-                if (fdx*fdx + fdy*fdy < REQUIN_PORTEE_KILL * REQUIN_PORTEE_KILL) {
+                if (fdx*fdx + fdy*fdy < REQUIN_PORTEE_PILOTE * REQUIN_PORTEE_PILOTE) {
                     sang_spawner(f->position.x, f->position.y);
                     f->alive = 0;
                     App->poissons_manges++;

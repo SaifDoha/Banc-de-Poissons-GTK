@@ -4,6 +4,9 @@
 #include <gtk/gtk.h>
 #include <cairo.h>
 
+/* Vitesse de nage au démarrage : 1.0 est trop rapide à suivre des yeux. */
+#define VITESSE_DEPART 0.45
+
 typedef struct {
     double x, y;
 } Vector;

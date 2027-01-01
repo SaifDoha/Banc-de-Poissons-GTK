@@ -6,7 +6,7 @@ from PIL import Image
 source, sortie = Path(sys.argv[1]), Path(sys.argv[2])
 directions = "right down_right down down_left left up_left up up_right".split()
 dossiers = ["blue", "orange", "black", "dophin", "Poissons/Poissons/koi", "requin2"]
-noms = [f"{d}/{x}" for d in dossiers for x in directions] + ["tortue/tortue", "blue", "baleine", "shark"]
+noms = [f"{d}/{x}" for d in dossiers for x in directions] + ["tortue/tortue", "blue", "shark"]
 
 for nom in noms:
     image = Image.open(source / f"{nom}.png").convert("RGBA")

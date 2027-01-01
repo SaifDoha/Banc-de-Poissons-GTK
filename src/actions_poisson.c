@@ -6,7 +6,6 @@
 #include "structures.h"
 #include "types_poissons.h"
 #include "tortue.h"
-#include "baleine.h"
 #include "requins.h"
 #include "algues.h"
 #include "ui_panel.h"
@@ -167,7 +166,6 @@ static gboolean _timer_tick(gpointer data)
         }
     }
     tortue_update();
-    baleine_update();
     requins_update();
     algues_update();
     bulles_update(App->largeur, App->hauteur);
@@ -362,19 +360,6 @@ static void _poisson_tortue(gpointer data)
     tortue_spawner();
 }
 
-/* ── Baleine ─────────────────────────────────────────────── */
-static void _poisson_baleine(gpointer data)
-{
-    (void)data;
-    baleine_forcer_passage();
-}
-
-static void _poisson_baleine_arreter(gpointer data)
-{
-    (void)data;
-    baleine_arreter();
-}
-
 /* ── Enregistrement ──────────────────────────────────────── */
 static void _poisson_requin(gpointer data)
 {
@@ -399,9 +384,7 @@ void Actions_Poisson_Init(void)
     for (int i = 0; i < NB_TYPES && i < 16; i++)
         poisson_type_enregistrer(i);
     CB_Enregistrer("poisson_tortue",    _poisson_tortue);
-    CB_Enregistrer("poisson_baleine",   _poisson_baleine);
     CB_Enregistrer("poisson_requin",    _poisson_requin);
-    CB_Enregistrer("poisson_baleine_arreter", _poisson_baleine_arreter);
     CB_Enregistrer("poisson_supprimer_espece", _poisson_supprimer_espece);
     CB_Enregistrer("poisson_requin_supprimer", _poisson_requin_supprimer);
     CB_Enregistrer("simulation_sauvegarder",   _cb_sauvegarder);
@@ -413,7 +396,6 @@ void Actions_Poisson_Init(void)
     CB_Enregistrer("poisson_algue_supprimer", _poisson_algue_supprimer);
     /* Initialiser les entités spéciales */
     tortue_init();
-    baleine_init();
     bulles_init();
 }
 

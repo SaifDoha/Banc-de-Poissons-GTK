@@ -2,7 +2,6 @@
 #include "types_poissons.h"
 #include "boids.h"
 #include "tortue.h"
-#include "baleine.h"
 #include "requins.h"
 #include "ui_panel.h"
 #include "algues.h"
@@ -374,7 +373,6 @@ gboolean rendu_bp_frame(GtkWidget *widget, cairo_t *cr, gpointer data)
     }
     requins_dessiner(cr);
     tortue_dessiner(cr);
-    baleine_dessiner(cr);          /* baleine + poissons-pilotes       */
     algues_dessiner_avant(cr, w, h);     /* algues premier plan */
     bulles_dessiner(cr);                 /* bulles par-dessus   */
 

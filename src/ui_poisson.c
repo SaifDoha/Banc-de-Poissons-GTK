@@ -211,8 +211,6 @@ static void _construire_menu(Fenetre *f)
     Ajouter_Item_SousMenu_Nom(m_sim, "mi_obstacle",  "Ajouter obstacle",   "poisson_obstacle",  NULL);
     Ajouter_Item_SousMenu_Nom(m_sim, "mi_predateur", "Predateur On/Off",   "poisson_predateur", NULL);
     Ajouter_Item_SousMenu_Nom(m_sim, "mi_tortue",    "Spawner tortue",     "poisson_tortue",    NULL);
-    Ajouter_Item_SousMenu_Nom(m_sim, "mi_baleine",   "Passer baleine",     "poisson_baleine",   NULL);
-    Ajouter_Item_SousMenu_Nom(m_sim, "mi_baleine_stop", "Arrêter baleine", "poisson_baleine_arreter", NULL);
     Ajouter_Item_SousMenu_Nom(m_sim, "mi_requin",    "Spawner requin",     "poisson_requin",    NULL);
     Ajouter_Item_SousMenu_Nom(m_sim, "mi_suppr_espece", "Supprimer espèce","poisson_supprimer_espece", NULL);
     Ajouter_SousMenu_Menu(M, m_sim);

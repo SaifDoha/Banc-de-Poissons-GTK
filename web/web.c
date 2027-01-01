@@ -9,7 +9,6 @@
 #include "bandes.h"
 #include "requins.h"
 #include "tortue.h"
-#include "baleine.h"
 #include "algues.h"
 #include "rendu_bp.h"
 #include "ui_panel.h"
@@ -49,14 +48,13 @@ EMSCRIPTEN_KEEPALIVE void web_demarrer(int l, int h, int par_espece)
     web_taille(l, h);
     App = calloc(1, sizeof(AppState));
     App->largeur = l; App->hauteur = h;
-    App->vitesse_globale  = 1.0;
+    App->vitesse_globale  = VITESSE_DEPART;
     App->seuil_fusion     = 80.0;
     App->predateur.chasse = 1;
     App->fond = cairo_image_surface_create_from_png("blue.png");
     especes_init();
     requins_init();
     tortue_init();
-    baleine_init();
     bulles_init();
     web_peupler(par_espece);
 }
@@ -86,7 +84,6 @@ EMSCRIPTEN_KEEPALIVE void web_avancer(void)
         if (v > 0) f->last_direction = f->velocity;
     }
     tortue_update();
-    baleine_update();
     requins_update();
     algues_update();
     bulles_update(App->largeur, App->hauteur);
@@ -101,9 +98,23 @@ EMSCRIPTEN_KEEPALIVE void web_requin(void)
 {
     requin_spawner(80 + ((double)rand() / RAND_MAX) * (_largeur - 160), 80 + ((double)rand() / RAND_MAX) * (_hauteur - 160));
 }
+/* Le visiteur devient le requin : il suit la souris, le doigt ou les flèches. */
+EMSCRIPTEN_KEEPALIVE int web_piloter(int actif)
+{
+    App->curseur_requin_actif = actif;
+    App->requin_controle      = NULL;
+    if (!actif) return 0;
+    if (!requins_liste) requin_spawner(_largeur / 2.0, _hauteur / 2.0);
+    Requin *r = requins_liste;
+    App->requin_controle = r;
+    App->souris_x = r->position.x;
+    App->souris_y = r->position.y;
+    return 1;
+}
+EMSCRIPTEN_KEEPALIVE double web_pilote_x(void) { Requin *r = App->requin_controle; return r ? r->position.x : -1; }
+EMSCRIPTEN_KEEPALIVE double web_pilote_y(void) { Requin *r = App->requin_controle; return r ? r->position.y : -1; }
 EMSCRIPTEN_KEEPALIVE void web_requin_retirer(void) { App->requin_controle = NULL; requins_supprimer_dernier(); }
 EMSCRIPTEN_KEEPALIVE void web_tortue(void)         { tortue_spawner(); }
-EMSCRIPTEN_KEEPALIVE void web_baleine(void)        { baleine_forcer_passage(); }
 EMSCRIPTEN_KEEPALIVE void web_algue(double x)      { algues_ajouter(x, _hauteur, _largeur, _hauteur); }
 EMSCRIPTEN_KEEPALIVE void web_obstacle(double x, double y)
 {

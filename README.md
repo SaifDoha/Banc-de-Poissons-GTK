@@ -9,9 +9,9 @@ Une simulation de banc de poissons en C, avec GTK 3 et Cairo. Chaque poisson sui
 ## Dans la simulation
 
 - Cinq espèces au départ, chacune avec sa vitesse, son espacement et son zigzag
-- Des requins qui chassent, une tortue, une baleine et des algues
+- Des requins qui chassent, une tortue et des algues
 - Des obstacles que les poissons contournent
-- Un poisson ou un requin qu'on peut guider à la souris
+- Un poisson ou un requin qu'on peut guider à la souris (et aux flèches du clavier dans la version en ligne)
 - La sauvegarde et le chargement d'une simulation
 - L'ajout d'une nouvelle espèce depuis l'interface, avec ses propres images
 

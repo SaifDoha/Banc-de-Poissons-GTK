@@ -6,7 +6,6 @@
 #include "types_poissons.h"
 #include "bandes.h"
 #include "tortue.h"
-#include "baleine.h"
 #include "requins.h"
 
 #include <stdlib.h>
@@ -20,7 +19,7 @@ int main(int argc, char **argv)
     App_Init(&argc, &argv);
     /* 2. Init état simulation */
     App = calloc(1, sizeof(AppState));
-    App->vitesse_globale  = 1.0;
+    App->vitesse_globale  = VITESSE_DEPART;
     App->seuil_fusion     = 80.0;
     App->type_actif       = 0;
     App->predateur.actif  = 0;
@@ -59,7 +58,6 @@ int main(int argc, char **argv)
     App->obstacles = NULL;
 
     tortue_liberer();
-    baleine_liberer();
     requins_liberer();
 
     if (App->fond) cairo_surface_destroy(App->fond);

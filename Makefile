@@ -23,7 +23,7 @@ run: $(CIBLE)
 	cd ressources && ../$(CIBLE)
 
 # Version en ligne : le cœur de la simulation, compilé en WebAssembly avec Emscripten
-COEUR   = boids bandes requins rendu_bp algues tortue baleine types_poissons
+COEUR   = boids bandes requins rendu_bp algues tortue types_poissons
 
 web: | site
 	emcc -std=gnu11 -O2 -Iweb/include -Isrc web/web.c web/cairo_web.c $(COEUR:%=src/%.c) \
